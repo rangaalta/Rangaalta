@@ -1,0 +1,180 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Store administrator record granting access to all Ranga Alta orders and inquiries.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["owner", "manager"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Customer profile record isolated per authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "defaultAddress": { "type": "string", "maxLength": 300 },
+        "defaultCity": { "type": "string", "maxLength": 80 },
+        "defaultState": { "type": "string", "maxLength": 80 },
+        "defaultPinCode": { "type": "string", "maxLength": 12 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "email", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer wedding Gachkouto order with shipping details, payment method, and status lifecycle.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 6, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "customerPhone": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "addressLine": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "pinCode": { "type": "string", "minLength": 4, "maxLength": 12 },
+        "paymentMethod": { "type": "string", "enum": ["cod", "upi", "whatsapp", "razorpay"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "verification_submitted", "paid", "refunded"] },
+        "status": { "type": "string", "enum": ["placed", "painting", "packed", "dispatched", "delivered", "cancelled"] },
+        "items": { "type": "array", "description": "Bounded list (1 to 20) of ordered product snapshots." },
+        "subtotal": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "shippingFee": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "weddingDate": { "type": "string", "maxLength": 32 },
+        "specialNotes": { "type": "string", "maxLength": 500 },
+        "promoCode": { "type": "string", "maxLength": 32 },
+        "upiReference": { "type": "string", "maxLength": 64 },
+        "gatewayOrderId": { "type": "string", "maxLength": 80 },
+        "gatewayPaymentId": { "type": "string", "maxLength": 80 },
+        "trackingNumber": { "type": "string", "maxLength": 80 },
+        "courierName": { "type": "string", "maxLength": 80 },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "cancelReason": { "type": "string", "maxLength": 250 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderNumber",
+        "userId",
+        "customerName",
+        "customerEmail",
+        "customerPhone",
+        "addressLine",
+        "city",
+        "state",
+        "pinCode",
+        "paymentMethod",
+        "paymentStatus",
+        "status",
+        "items",
+        "subtotal",
+        "discountAmount",
+        "shippingFee",
+        "totalAmount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderTimelineEvent": {
+      "title": "OrderTimelineEvent",
+      "description": "Immutable audit event recording each stage transition for an order.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["placed", "painting", "packed", "dispatched", "delivered", "cancelled"] },
+        "note": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorRole": { "type": "string", "enum": ["customer", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "status", "note", "actorUid", "actorRole", "createdAt"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Custom bridal order or bulk wedding favour inquiry sent to the Nabadwip studio.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "eventDate": { "type": "string", "maxLength": 32 },
+        "quantity": { "type": "number" },
+        "message": { "type": "string", "minLength": 5, "maxLength": 800 },
+        "status": { "type": "string", "enum": ["new", "contacted", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "phone", "email", "quantity", "message", "status", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Catalog product listing managed by store admins and publicly viewable when published.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "bengaliName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["sindur", "halud", "sets", "custom"] },
+        "categoryLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "basePrice": { "type": "number" },
+        "tagline": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "images": { "type": "array", "description": "Bounded list (1 to 8) of photo URLs or uploaded paths." },
+        "badge": { "type": "string", "maxLength": 40 },
+        "dimensions": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "material": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "leadTime": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "variants": { "type": "array", "description": "Bounded list (1 to 12) of finish/variant maps." },
+        "allowInscription": { "type": "boolean" },
+        "inStock": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug", "name", "bengaliName", "category", "categoryLabel",
+        "basePrice", "tagline", "description", "images",
+        "dimensions", "material", "leadTime", "variants",
+        "allowInscription", "inStock", "published", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "AdminUser" },
+      "description": "Store administrators with full order management privileges."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Authenticated customer profile and saved shipping defaults."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "Order" },
+      "description": "Customer Gachkouto orders scoped strictly to owner or admin."
+    },
+    "/orders/{orderId}/timeline/{eventId}": {
+      "schema": { "$ref": "OrderTimelineEvent" },
+      "description": "Immutable status transition events per order."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "Inquiry" },
+      "description": "Custom bridal and bulk wedding order inquiries."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "Product" },
+      "description": "Live Ranga Alta product catalog readable by shoppers and managed only by store admins."
+    }
+  }
+}
