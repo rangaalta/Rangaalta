@@ -8,7 +8,8 @@ interface BrandImageProps {
 }
 
 export function BrandImage({ src, alt, className = '', fallbackTitle }: BrandImageProps) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = failedSrc === src;
 
   if (failed) {
     return (
@@ -30,7 +31,7 @@ export function BrandImage({ src, alt, className = '', fallbackTitle }: BrandIma
       src={src}
       alt={alt}
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(src)}
       className={className}
     />
   );

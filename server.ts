@@ -304,7 +304,8 @@ async function startServer() {
   const app = express();
   app.disable('x-powered-by');
 
-  // Serve admin-uploaded product images with strict nosniff header and no directory listing.
+  // Serve admin-uploaded product images with strict nosniff header, no directory listing,
+  // and a clean 404 (no ENOENT crash/log spam) if an ephemeral upload file is missing.
   app.use(
     '/uploads',
     (_req, res, next) => {
@@ -312,7 +313,11 @@ async function startServer() {
       res.setHeader('Cache-Control', 'public, max-age=86400');
       next();
     },
-    express.static(UPLOADS_DIR, { index: false, fallthrough: false })
+    express.static(UPLOADS_DIR, { index: false, fallthrough: true }),
+    (_req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(404).type('text/plain').send('Image not found');
+    }
   );
 
   // Admin-only product image upload endpoint (JPEG/PNG/WebP up to 5 MB decoded).
