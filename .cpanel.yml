@@ -2,8 +2,10 @@
 deployment:
   tasks:
     # Replace YOUR_CPANEL_USERNAME with your actual cPanel username (right sidebar of cPanel Home).
-    - export DEPLOYPATH=/home/YOUR_CPANEL_USERNAME/ranga-alta
-    - export UPLOADSPATH=/home/YOUR_CPANEL_USERNAME/ranga-alta-uploads
+    - export DEPLOYPATH=/home/
+rangaal690/ranga-alta
+    - export UPLOADSPATH=/home/
+rangaal690/ranga-alta-uploads
     - /bin/mkdir -p "$DEPLOYPATH" "$DEPLOYPATH/tmp" "$UPLOADSPATH"
     # Copy runtime server and pre-built storefront files (leaves node_modules, .env, and uploads untouched).
     - /bin/cp -f app.cjs server.js package.json firebase-applet-config.json "$DEPLOYPATH/"
