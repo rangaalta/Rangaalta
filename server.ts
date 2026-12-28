@@ -9,7 +9,8 @@ dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const PORT = Number(process.env.PORT || 3000);
+const RAW_PORT = (process.env.PORT || '3000').trim();
+const PORT: number | string = /^\d+$/.test(RAW_PORT) ? Number(RAW_PORT) : RAW_PORT;
 const IS_PROD = process.env.NODE_ENV === 'production' || __filename.endsWith('.js');
 const ADMIN_EMAIL = 'daskushan1@gmail.com';
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
@@ -606,9 +607,15 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Ranga Alta server listening on http://localhost:${PORT}`);
-  });
+  if (typeof PORT === 'number') {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Ranga Alta server listening on http://localhost:${PORT}`);
+    });
+  } else {
+    app.listen(PORT, () => {
+      console.log(`Ranga Alta server listening on socket ${PORT}`);
+    });
+  }
 }
 
 void startServer();
