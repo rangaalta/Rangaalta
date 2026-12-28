@@ -9,7 +9,7 @@ dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const RAW_PORT = (process.env.PORT || '3000').trim();
+const RAW_PORT = (process.env.PORT || '').trim() || '3000';
 const PORT: number | string = /^\d+$/.test(RAW_PORT) ? Number(RAW_PORT) : RAW_PORT;
 const IS_PROD =
   process.env.NODE_ENV === 'production' ||
@@ -438,6 +438,17 @@ async function startServer() {
       persistentConfigured: IS_PERSISTENT_UPLOADS,
       fileCount,
       missingUrls,
+    });
+  });
+
+  // Lightweight public health check for Hostinger and cPanel uptime verification (never exposes secrets or paths).
+  app.get('/api/health', (_req, res) => {
+    const creds = getRazorpayCredentials();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      status: 'ok',
+      uploadsPersistent: IS_PERSISTENT_UPLOADS,
+      paymentsConfigured: Boolean(creds),
     });
   });
 
