@@ -90,23 +90,97 @@ function AppShell() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  const activeProduct =
+    route.page === 'product'
+      ? findBySlug(route.slug) ?? products[0] ?? null
+      : null;
+
   useEffect(() => {
-    let title = 'Ranga Alta — Handcrafted Bengali Wedding Gachkouto';
-    if (route.page === 'shop') title = 'Shop Collection — Ranga Alta';
-    else if (route.page === 'craft') title = 'Our Craft — Ranga Alta';
-    else if (route.page === 'contact') title = 'Contact & Custom Orders — Ranga Alta';
-    else if (route.page === 'delivery-policy') title = 'Delivery & Shipping Policy — Ranga Alta';
-    else if (route.page === 'terms') title = 'Terms & Conditions — Ranga Alta';
-    else if (route.page === 'checkout') title = 'Checkout — Ranga Alta';
-    else if (route.page === 'orders') title = 'Orders & Tracking — Ranga Alta';
-    else if (route.page === 'admin-products') title = 'Manage Products — Ranga Alta';
-    else if (route.page === 'admin-reviews') title = 'Manage Reviews — Ranga Alta';
-    else if (route.page === 'product') {
-      const prod = findBySlug(route.slug);
-      title = prod ? `${prod.name} — Ranga Alta` : 'Product — Ranga Alta';
+    let title = 'Ranga Alta – Handcrafted Bengali Wedding Gachkouto';
+    let description =
+      'Hand-painted Bengali wedding Gachkouto, sindur kouto & bridal keepsakes from Nabadwip. Order custom names with pan-India delivery, COD & UPI.';
+
+    if (route.page === 'shop') {
+      title = 'Shop Collection – Ranga Alta';
+      description =
+        'Browse hand-painted Sindur Gachkouto, Halud vessels, Bridal Duo Sets, and custom Bengali wedding plates from our Nabadwip studio.';
+    } else if (route.page === 'craft') {
+      title = 'Our Craft – Ranga Alta';
+      description =
+        'Discover how every Ranga Alta Gachkouto is turned, hand-painted in alta crimson and turmeric ochre, and sealed in Nabadwip.';
+    } else if (route.page === 'contact') {
+      title = 'Contact & Custom Orders – Ranga Alta';
+      description =
+        'Reach Diya Das at our Nabadwip studio for custom Bengali name inscriptions, couple portrait plates, or bulk Tatta orders.';
+    } else if (route.page === 'delivery-policy') {
+      title = 'Delivery & Shipping Policy – Ranga Alta';
+      description =
+        'Pan-India shipping fees, crafting lead times, fragile bridal packaging, and order tracking policy for Ranga Alta.';
+    } else if (route.page === 'terms') {
+      title = 'Terms & Conditions – Ranga Alta';
+    } else if (route.page === 'checkout') {
+      title = 'Checkout – Ranga Alta';
+    } else if (route.page === 'orders') {
+      title = 'Orders & Tracking – Ranga Alta';
+    } else if (route.page === 'admin-products') {
+      title = 'Manage Products – Ranga Alta';
+    } else if (route.page === 'admin-reviews') {
+      title = 'Manage Reviews – Ranga Alta';
+    } else if (route.page === 'product' && activeProduct) {
+      title = `${activeProduct.name} – Ranga Alta`;
+      description = activeProduct.tagline.slice(0, 158);
     }
+
     document.title = title;
-  }, [route, findBySlug]);
+
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) descMeta.setAttribute('content', description);
+
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', title);
+
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) ogDesc.setAttribute('content', description);
+
+    const canonical = document.querySelector('link[rel="canonical"]');
+    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
+    if (canonical) canonical.setAttribute('href', canonicalUrl);
+
+    const existingLd = document.getElementById('ranga-product-jsonld');
+    if (route.page === 'product' && activeProduct) {
+      const imageUrl = activeProduct.images[0]?.startsWith('http')
+        ? activeProduct.images[0]
+        : `${window.location.origin}${activeProduct.images[0] || '/assets/brand/sindur_pearl_gachkouto.jpg'}`;
+      const productLd = {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: activeProduct.name,
+        description: activeProduct.description || activeProduct.tagline,
+        image: imageUrl,
+        brand: {
+          '@type': 'Brand',
+          name: 'Ranga Alta',
+        },
+        category: activeProduct.categoryLabel,
+        offers: {
+          '@type': 'Offer',
+          priceCurrency: 'INR',
+          price: activeProduct.basePrice,
+          availability: activeProduct.inStock
+            ? 'https://schema.org/InStock'
+            : 'https://schema.org/OutOfStock',
+          url: `${canonicalUrl}#/product/${activeProduct.slug}`,
+        },
+      };
+      const script = existingLd ?? document.createElement('script');
+      script.id = 'ranga-product-jsonld';
+      script.setAttribute('type', 'application/ld+json');
+      script.textContent = JSON.stringify(productLd);
+      if (!existingLd) document.head.appendChild(script);
+    } else if (existingLd) {
+      existingLd.remove();
+    }
+  }, [route, activeProduct]);
 
   const navigate = useCallback((next: AppRoute, sectionId?: string) => {
     setRoute(next);
@@ -126,11 +200,6 @@ function AppShell() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, []);
-
-  const activeProduct =
-    route.page === 'product'
-      ? findBySlug(route.slug) ?? products[0] ?? null
-      : null;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#1F1916]">

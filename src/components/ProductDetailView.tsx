@@ -13,6 +13,7 @@ import { AppRoute, Product, Review } from '../types';
 import { BrandImage } from './BrandImage';
 import { ProductReviewsSection } from './ProductReviewsSection';
 import { StarDisplay } from './StarRating';
+import { WeddingDeliveryEstimator } from './WeddingDeliveryEstimator';
 
 interface ProductDetailViewProps {
   product: Product;
@@ -323,6 +324,9 @@ export function ProductDetailView({
               {product.inStock ? 'Buy Now & Checkout' : 'Unavailable'}
             </button>
           </div>
+
+          {/* Wedding delivery estimator */}
+          <WeddingDeliveryEstimator product={product} subtotal={unitPrice * quantity} />
 
           {/* Craft specs */}
           <dl className="pt-5 border-t border-[#E6DDD0] space-y-2.5 text-xs">
