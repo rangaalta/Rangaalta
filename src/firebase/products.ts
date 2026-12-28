@@ -313,3 +313,53 @@ export async function uploadProductImage(file: File): Promise<string> {
   }
   return result.url;
 }
+
+export interface UploadsStatus {
+  persistentConfigured: boolean;
+  fileCount: number;
+  missingUrls: string[];
+}
+
+export async function checkAdminUploadsStatus(urls: string[]): Promise<UploadsStatus | null> {
+  const user = auth.currentUser;
+  if (!user) return null;
+  try {
+    const token = await user.getIdToken();
+    const uploadUrls = urls.filter((u) => u.trim().startsWith('/uploads/')).slice(0, 200);
+    const resp = await fetch('/api/admin/uploads-status', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ urls: uploadUrls }),
+    });
+    if (!resp.ok) return null;
+    return (await resp.json()) as UploadsStatus;
+  } catch {
+    return null;
+  }
+}
+
+export function formatAdminError(error: unknown, fallback: string): string {
+  const raw = error instanceof Error ? error.message : '';
+  if (!raw) return fallback;
+
+  try {
+    const parsed = JSON.parse(raw) as { error?: string; operationType?: string; path?: string };
+    if (typeof parsed?.error === 'string') {
+      if (parsed.error.toLowerCase().includes('insufficient permissions')) {
+        if (parsed.operationType === 'create' && parsed.path?.startsWith('products/')) {
+          return 'Could not add this product — a listing with that URL slug already exists, or your admin sign-in needs a refresh. Try a unique URL slug or edit the existing item.';
+        }
+        return 'Permission denied. Make sure you are signed in with your verified store admin Google account, then try again.';
+      }
+      return parsed.error;
+    }
+  } catch {
+    // Plain error message; return as-is below.
+  }
+
+  return raw.slice(0, 240);
+}
+

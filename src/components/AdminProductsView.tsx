@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   ExternalLink,
@@ -15,12 +16,15 @@ import { useCatalog } from '../context/CatalogContext';
 import { CATALOG, formatINR } from '../data/catalog';
 import {
   CATEGORY_LABELS,
+  checkAdminUploadsStatus,
   deleteProductAdmin,
   fetchAllProductsAdmin,
+  formatAdminError,
   importStarterCatalogAdmin,
   isValidImageSrc,
   saveProductAdmin,
   slugifyProductName,
+  UploadsStatus,
   uploadProductImage,
 } from '../firebase/products';
 import { AppRoute, Product, ProductCategory, ProductVariant } from '../types';
@@ -117,6 +121,7 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
   const [importing, setImporting] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [uploadsStatus, setUploadsStatus] = useState<UploadsStatus | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -129,7 +134,7 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
     } catch (err) {
       setFeedback({
         ok: false,
-        text: err instanceof Error ? err.message : 'Unable to load products.',
+        text: formatAdminError(err, 'Unable to load products.'),
       });
     } finally {
       setLoading(false);
@@ -153,6 +158,26 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
     return Array.from(map.values());
   }, [firestoreItems]);
 
+  const refreshUploadsHealth = useCallback(async () => {
+    if (!isAdmin) return;
+    const allUrls = mergedList.flatMap((p) => p.images);
+    const status = await checkAdminUploadsStatus(allUrls);
+    if (status) {
+      setUploadsStatus(status);
+    }
+  }, [isAdmin, mergedList]);
+
+  useEffect(() => {
+    if (authReady && isAdmin && mergedList.length > 0) {
+      void refreshUploadsHealth();
+    }
+  }, [authReady, isAdmin, mergedList, refreshUploadsHealth]);
+
+  const missingUrlSet = useMemo(
+    () => new Set(uploadsStatus?.missingUrls ?? []),
+    [uploadsStatus]
+  );
+
   const existingFirestoreIds = useMemo(
     () => new Set(firestoreItems.map((p) => p.id)),
     [firestoreItems]
@@ -162,6 +187,35 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
     () => CATALOG.filter((p) => !existingFirestoreIds.has(p.id)).length,
     [existingFirestoreIds]
   );
+
+  const normalizedDraftSlug = useMemo(
+    () => slugifyProductName(draft.slug || draft.name),
+    [draft.slug, draft.name]
+  );
+
+  const slugCollision = useMemo(() => {
+    if (editingProduct || !normalizedDraftSlug) return null;
+    return (
+      mergedList.find(
+        (item) =>
+          item.id.toLowerCase() === normalizedDraftSlug.toLowerCase() ||
+          item.slug.toLowerCase() === normalizedDraftSlug.toLowerCase()
+      ) || null
+    );
+  }, [editingProduct, mergedList, normalizedDraftSlug]);
+
+  const suggestedUniqueSlug = useMemo(() => {
+    if (!slugCollision) return '';
+    const base = normalizedDraftSlug.replace(/-\d+$/, '') || 'product';
+    const taken = new Set(
+      mergedList.flatMap((item) => [item.id.toLowerCase(), item.slug.toLowerCase()])
+    );
+    for (let n = 2; n < 200; n++) {
+      const candidate = `${base}-${n}`;
+      if (!taken.has(candidate)) return candidate;
+    }
+    return `${base}-${Date.now().toString(36).slice(-4)}`;
+  }, [slugCollision, normalizedDraftSlug, mergedList]);
 
   const openCreate = () => {
     setEditingProduct(null);
@@ -200,7 +254,7 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
     } catch (err) {
       setFeedback({
         ok: false,
-        text: err instanceof Error ? err.message : 'Could not import starter catalog.',
+        text: formatAdminError(err, 'Could not import starter catalog.'),
       });
     } finally {
       setImporting(false);
@@ -221,11 +275,14 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
     try {
       const uploadedUrl = await uploadProductImage(file);
       setDraft((prev) => ({ ...prev, images: [...prev.images, uploadedUrl].slice(0, 8) }));
+      setUploadsStatus((prev) =>
+        prev ? { ...prev, fileCount: prev.fileCount + 1 } : prev
+      );
       setFeedback({ ok: true, text: 'Photo uploaded and attached.' });
     } catch (err) {
       setFeedback({
         ok: false,
-        text: err instanceof Error ? err.message : 'Photo upload failed.',
+        text: formatAdminError(err, 'Photo upload failed.'),
       });
     } finally {
       setUploading(false);
@@ -316,6 +373,14 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
       return;
     }
 
+    if (slugCollision) {
+      setFeedback({
+        ok: false,
+        text: `A product with the URL slug "${normalizedDraftSlug}" already exists. Choose a unique slug (for example "${suggestedUniqueSlug}") or edit "${slugCollision.name}".`,
+      });
+      return;
+    }
+
     setSaving(true);
     try {
       await saveProductAdmin(
@@ -353,7 +418,7 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
     } catch (err) {
       setFeedback({
         ok: false,
-        text: err instanceof Error ? err.message : 'Unable to save product.',
+        text: formatAdminError(err, 'Unable to save product.'),
       });
     } finally {
       setSaving(false);
@@ -377,7 +442,7 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
     } catch (err) {
       setFeedback({
         ok: false,
-        text: err instanceof Error ? err.message : 'Could not delete product.',
+        text: formatAdminError(err, 'Could not delete product.'),
       });
     }
   };
@@ -411,7 +476,7 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
     } catch (err) {
       setFeedback({
         ok: false,
-        text: err instanceof Error ? err.message : 'Could not update stock status.',
+        text: formatAdminError(err, 'Could not update stock status.'),
       });
     }
   };
@@ -540,14 +605,20 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
 
       {feedback && (
         <div
-          className={`text-xs p-3.5 border flex items-center gap-2 ${
+          className={`text-xs p-3.5 border flex items-start gap-2 max-w-full overflow-hidden ${
             feedback.ok
               ? 'bg-[#2D6A4F]/5 border-[#2D6A4F]/25 text-[#2D6A4F]'
               : 'bg-[#8F1D21]/5 border-[#8F1D21]/25 text-[#8F1D21]'
           }`}
         >
-          {feedback.ok && <CheckCircle2 className="w-4 h-4 shrink-0" />}
-          <span>{feedback.text}</span>
+          {feedback.ok ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          )}
+          <span className="min-w-0 break-words [overflow-wrap:anywhere] leading-relaxed">
+            {feedback.text}
+          </span>
         </div>
       )}
 
@@ -580,6 +651,34 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
               </p>
             </div>
           </div>
+
+          {uploadsStatus &&
+            (!uploadsStatus.persistentConfigured || missingUrlSet.size > 0) && (
+              <div className="bg-[#FAF7F2] border border-[#E6DDD0] p-4 sm:p-5 space-y-1.5 text-xs text-[#3F352E] leading-relaxed">
+                <p className="font-semibold text-[#1F1916] flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-[#8F1D21] shrink-0" aria-hidden="true" />
+                  <span>
+                    {missingUrlSet.size > 0
+                      ? `${missingUrlSet.size} uploaded photo(s) are missing from the server`
+                      : 'Persistent photo storage is not configured yet'}
+                  </span>
+                </p>
+                {missingUrlSet.size > 0 && (
+                  <p className="text-[#66594F] break-words">
+                    Your product listings are still saved safely. Click <strong>Edit</strong> on
+                    any flagged item below to remove missing frames and re-upload photos (or paste
+                    permanent HTTPS image links).
+                  </p>
+                )}
+                {!uploadsStatus.persistentConfigured && (
+                  <p className="text-[#66594F] break-words">
+                    On Hostinger, create a folder outside your app directory and set{' '}
+                    <span className="font-medium text-[#1F1916]">UPLOADS_DIR</span> to its full
+                    path in Environment Variables so future redeploys never erase uploaded photos.
+                  </p>
+                )}
+              </div>
+            )}
 
           {unimportedStarterCount > 0 && (
             <div className="bg-[#F4EFE6] border border-[#E6DDD0] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -616,7 +715,9 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E6DDD0]">
-                {mergedList.map((product) => (
+                {mergedList.map((product) => {
+                  const missingCount = product.images.filter((url) => missingUrlSet.has(url)).length;
+                  return (
                   <tr key={product.id} className="align-middle">
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
@@ -635,6 +736,12 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
                             {product.variants.length} finish(es) · {product.images.length} photo(s)
                             {product.source === 'starter' ? ' · Starter' : ''}
                           </p>
+                          {missingCount > 0 && (
+                            <p className="text-[11px] text-[#8F1D21] font-medium mt-0.5">
+                              {missingCount} photo{missingCount > 1 ? 's' : ''} missing — edit to
+                              re-upload
+                            </p>
+                          )}
                         </div>
                       </div>
                     </td>
@@ -710,7 +817,8 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -835,8 +943,39 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
                     }));
                   }}
                   placeholder="royal-lotus-gachkouto"
-                  className="w-full px-3.5 py-2 text-xs border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21]"
+                  className={`w-full px-3.5 py-2 text-xs border bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21] ${
+                    slugCollision ? 'border-[#8F1D21]' : 'border-[#E6DDD0]'
+                  }`}
                 />
+                {slugCollision && (
+                  <div className="mt-2 p-3 bg-[#8F1D21]/5 border border-[#8F1D21]/25 text-xs text-[#8F1D21] space-y-2">
+                    <p className="break-words leading-relaxed">
+                      A listing with slug <strong>{normalizedDraftSlug}</strong> already exists (
+                      <strong>{slugCollision.name}</strong>). Choose a unique slug or edit the
+                      existing listing.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSlugTouched(true);
+                          setDraft((prev) => ({ ...prev, slug: suggestedUniqueSlug }));
+                          setFeedback(null);
+                        }}
+                        className="px-3 py-1.5 text-[11px] font-medium bg-[#1F1916] text-white hover:bg-[#8F1D21] rounded-sm cursor-pointer"
+                      >
+                        Use {suggestedUniqueSlug}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEdit(slugCollision)}
+                        className="px-3 py-1.5 text-[11px] font-medium border border-[#8F1D21] text-[#8F1D21] hover:bg-white rounded-sm cursor-pointer"
+                      >
+                        Edit existing
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -1091,18 +1230,27 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
                 </div>
               ) : (
                 <div className="grid grid-cols-3 gap-2.5">
-                  {draft.images.map((img, idx) => (
-                    <div key={`${img}-${idx}`} className="border border-[#E6DDD0] bg-[#FAF7F2] p-1 space-y-1">
+                  {draft.images.map((img, idx) => {
+                    const isMissing = missingUrlSet.has(img);
+                    return (
+                    <div
+                      key={`${img}-${idx}`}
+                      className={`border bg-[#FAF7F2] p-1 space-y-1 ${
+                        isMissing ? 'border-[#8F1D21]' : 'border-[#E6DDD0]'
+                      }`}
+                    >
                       <div className="aspect-square overflow-hidden bg-white">
                         <BrandImage
                           src={img}
                           alt={`Product photo ${idx + 1}`}
                           className="w-full h-full object-cover"
-                          fallbackTitle="Photo"
+                          fallbackTitle={isMissing ? 'Missing' : 'Photo'}
                         />
                       </div>
-                      <div className="flex items-center justify-between text-[10px] px-0.5">
-                        {idx === 0 ? (
+                      <div className="flex items-center justify-between text-[10px] px-0.5 gap-1">
+                        {isMissing ? (
+                          <span className="font-semibold text-[#8F1D21]">Missing</span>
+                        ) : idx === 0 ? (
                           <span className="font-semibold text-[#8F1D21]">Cover</span>
                         ) : (
                           <button
@@ -1123,7 +1271,8 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
                         </button>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>

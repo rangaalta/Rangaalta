@@ -13,10 +13,21 @@ const PORT = Number(process.env.PORT || 3000);
 const IS_PROD = process.env.NODE_ENV === 'production' || __filename.endsWith('.js');
 const ADMIN_EMAIL = 'daskushan1@gmail.com';
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-const UPLOADS_DIR = path.resolve(__dirname, 'uploads');
+const DEFAULT_UPLOADS_DIR = path.resolve(__dirname, 'uploads');
+const ENV_UPLOADS_DIR = (process.env.UPLOADS_DIR || '').trim();
+const UPLOADS_DIR = ENV_UPLOADS_DIR ? path.resolve(ENV_UPLOADS_DIR) : DEFAULT_UPLOADS_DIR;
+const IS_PERSISTENT_UPLOADS = Boolean(
+  ENV_UPLOADS_DIR &&
+    UPLOADS_DIR !== DEFAULT_UPLOADS_DIR &&
+    !UPLOADS_DIR.startsWith(__dirname + path.sep)
+);
 
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+try {
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+} catch (err) {
+  console.warn('Could not initialize uploads directory:', err instanceof Error ? err.message : err);
 }
 
 // Canonical starter pricing table (fallback when a starter product is not yet imported to Firestore).
@@ -365,6 +376,9 @@ async function startServer() {
       }
 
       try {
+        if (!fs.existsSync(UPLOADS_DIR)) {
+          fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+        }
         fs.writeFileSync(destination, buffer, { flag: 'wx' });
         res.json({ url: `/uploads/${filename}` });
       } catch {
@@ -374,6 +388,49 @@ async function startServer() {
   );
 
   app.use(express.json({ limit: '64kb' }));
+
+  // Admin-only diagnostic endpoint checking which referenced /uploads/ files exist on disk.
+  app.post('/api/admin/uploads-status', async (req, res) => {
+    const user = await verifyFirebaseBearerToken(req);
+    if (!user || !(await isAdminUser(user))) {
+      res.status(403).json({ error: 'Only verified store admins can check photo storage.' });
+      return;
+    }
+
+    const body = req.body as { urls?: unknown };
+    const urls = Array.isArray(body?.urls)
+      ? body.urls.filter((u): u is string => typeof u === 'string').slice(0, 200)
+      : [];
+
+    const missingUrls: string[] = [];
+    const seen = new Set<string>();
+    for (const rawUrl of urls) {
+      const trimmed = rawUrl.trim();
+      if (seen.has(trimmed)) continue;
+      seen.add(trimmed);
+      const match = /^\/uploads\/([a-zA-Z0-9._-]{1,120})$/.exec(trimmed);
+      if (!match) continue;
+      const candidate = path.resolve(UPLOADS_DIR, match[1]);
+      if (!candidate.startsWith(UPLOADS_DIR + path.sep) || !fs.existsSync(candidate)) {
+        missingUrls.push(trimmed);
+      }
+    }
+
+    let fileCount = 0;
+    try {
+      if (fs.existsSync(UPLOADS_DIR)) {
+        fileCount = fs.readdirSync(UPLOADS_DIR).filter((name) => !name.startsWith('.')).length;
+      }
+    } catch {
+      fileCount = 0;
+    }
+
+    res.json({
+      persistentConfigured: IS_PERSISTENT_UPLOADS,
+      fileCount,
+      missingUrls,
+    });
+  });
 
   // Public gateway readiness endpoint (never exposes secrets).
   app.get('/api/payments/config', (_req, res) => {
