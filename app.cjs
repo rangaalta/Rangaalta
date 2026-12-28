@@ -2,26 +2,8 @@
 
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const http = require('node:http');
 const path = require('node:path');
-
-function requireRuntimePackage(name) {
-  try {
-    return require(name);
-  } catch (err) {
-    if (err && err.code === 'MODULE_NOT_FOUND') {
-      console.error(
-        `[Ranga Alta Startup] Missing required package "${name}". In cPanel -> Setup Node.js App, confirm Application root points to "repositories/ranga-alta" (where package.json lives), select Node.js 22.x, click "Run NPM Install", and then click "Restart".`
-      );
-    }
-    throw err;
-  }
-}
-
-const dotenv = requireRuntimePackage('dotenv');
-const express = requireRuntimePackage('express');
-
-// Always load .env from the app root, regardless of Passenger's working directory.
-dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 const RAW_PORT = (process.env.PORT || '').trim() || '3000';
 const PORT = /^\d+$/.test(RAW_PORT) ? Number(RAW_PORT) : RAW_PORT;
@@ -30,6 +12,321 @@ const IS_PASSENGER = Boolean(
     process.env.LSNODE_SOCKET ||
     globalThis.PhusionPassenger
 );
+const MIN_NODE_MAJOR = 20;
+const PACKAGE_JSON_PATH = path.resolve(__dirname, 'package.json');
+const DIST_DIR = path.resolve(__dirname, 'dist');
+const INDEX_HTML_PATH = path.resolve(DIST_DIR, 'index.html');
+const ENV_FILE_PATH = path.resolve(__dirname, '.env');
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function loadEnvFallback(filePath) {
+  if (!fs.existsSync(filePath)) return;
+  try {
+    const content = fs.readFileSync(filePath, 'utf8');
+    const lines = content.split(/\r?\n/);
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const eqIndex = line.indexOf('=');
+      if (eqIndex <= 0) continue;
+      const key = line.slice(0, eqIndex).trim();
+      if (!/^[A-Z_][A-Z0-9_]*$/.test(key)) continue;
+      if (Object.prototype.hasOwnProperty.call(process.env, key)) continue;
+      let val = line.slice(eqIndex + 1).trim();
+      if (
+        (val.startsWith('"') && val.endsWith('"')) ||
+        (val.startsWith("'") && val.endsWith("'"))
+      ) {
+        val = val.slice(1, -1);
+      }
+      process.env[key] = val;
+    }
+  } catch (err) {
+    console.warn(
+      '[Ranga Alta Startup] Could not read .env fallback:',
+      err instanceof Error ? err.message : err
+    );
+  }
+}
+
+function tryRequirePackage(name) {
+  try {
+    return { mod: require(name), error: null };
+  } catch (err) {
+    return { mod: null, error: err };
+  }
+}
+
+const dotenvLoad = tryRequirePackage('dotenv');
+const expressLoad = tryRequirePackage('express');
+const missingPackages = [];
+if (!dotenvLoad.mod) missingPackages.push('dotenv');
+if (!expressLoad.mod) missingPackages.push('express');
+const usingEnvFallback = !dotenvLoad.mod;
+
+// Always load .env from the app root, regardless of Passenger's working directory.
+if (dotenvLoad.mod && typeof dotenvLoad.mod.config === 'function') {
+  dotenvLoad.mod.config({ path: ENV_FILE_PATH });
+} else {
+  console.warn(
+    '[Ranga Alta Startup] Optional helper package "dotenv" is missing — using built-in .env loader. Run "Run NPM Install" in cPanel when convenient.'
+  );
+  loadEnvFallback(ENV_FILE_PATH);
+}
+
+function collectStartupDiagnostics() {
+  const nodeVersion = process.version;
+  const majorMatch = /^v?(\d+)/.exec(nodeVersion);
+  const nodeMajor = majorMatch ? Number(majorMatch[1]) : 0;
+  const nodeSupported = nodeMajor >= MIN_NODE_MAJOR;
+  const packageJsonFound = fs.existsSync(PACKAGE_JSON_PATH);
+  const distReady = fs.existsSync(INDEX_HTML_PATH);
+  const criticalIssues =
+    !nodeSupported || !packageJsonFound || !expressLoad.mod || !distReady;
+
+  return {
+    status: criticalIssues ? 'degraded' : 'ok',
+    nodeVersion,
+    nodeSupported,
+    packageJsonFound,
+    distReady,
+    missingPackages: missingPackages.slice(),
+    usingEnvFallback,
+    checks: {
+      nodeVersion: nodeSupported ? 'ok' : 'unsupported',
+      packageJson: packageJsonFound ? 'ok' : 'missing',
+      packages:
+        missingPackages.length === 0
+          ? 'ok'
+          : !expressLoad.mod
+          ? 'missing-critical'
+          : 'missing-optional',
+      storefrontBuild: distReady ? 'ok' : 'missing',
+    },
+  };
+}
+
+function buildDiagnosticHtml(diag) {
+  const steps = [];
+  if (!diag.nodeSupported) {
+    steps.push(
+      `Switch <strong>Node.js version</strong> in <strong>cPanel &rarr; Setup Node.js App</strong> to <code>22.x</code> (found <code>${escapeHtml(diag.nodeVersion)}</code>; requires <code>&gt;=20</code>).`
+    );
+  }
+  if (!diag.packageJsonFound) {
+    steps.push(
+      'Update <strong>Application root</strong> in <strong>cPanel &rarr; Setup Node.js App</strong> to <code>repositories/ranga-alta</code> (the folder containing <code>package.json</code>).'
+    );
+  }
+  if (diag.missingPackages.length > 0) {
+    steps.push(
+      `Click <strong>Run NPM Install</strong> inside <strong>cPanel &rarr; Setup Node.js App</strong> to install missing package${diag.missingPackages.length > 1 ? 's' : ''}: <code>${escapeHtml(diag.missingPackages.join(', '))}</code>.`
+    );
+  }
+  if (!diag.distReady) {
+    steps.push(
+      'Build the storefront by clicking <strong>Run NPM Install</strong> (auto-builds on first run) or <strong>Run JS script &rarr; build</strong>.'
+    );
+  }
+  steps.push('Click <strong>Restart</strong> and refresh this page.');
+
+  const row = (label, ok, detail) => {
+    const badgeClass = ok ? 'badge ok' : 'badge warn';
+    const badgeText = ok ? 'OK' : 'Action needed';
+    return `<li><span class="row-label">${escapeHtml(label)}</span><span class="row-detail">${escapeHtml(detail)}</span><span class="${badgeClass}">${badgeText}</span></li>`;
+  };
+
+  const rowsHtml = [
+    row(
+      'Node.js version',
+      diag.nodeSupported,
+      `${diag.nodeVersion} (requires >=20, recommended 22.x)`
+    ),
+    row(
+      'package.json',
+      diag.packageJsonFound,
+      diag.packageJsonFound ? 'Found in app root' : 'Missing in app root'
+    ),
+    row(
+      'Required packages',
+      diag.missingPackages.length === 0,
+      diag.missingPackages.length === 0
+        ? 'express & dotenv installed'
+        : `Missing: ${diag.missingPackages.join(', ')}`
+    ),
+    row(
+      'Storefront build (dist/)',
+      diag.distReady,
+      diag.distReady ? 'Ready' : 'Not built yet'
+    ),
+  ].join('');
+
+  const stepsHtml = steps.map((s) => `<li>${s}</li>`).join('');
+  const heading = !expressLoad.mod
+    ? 'Ranga Alta Needs Package Setup'
+    : 'Ranga Alta Is Completing Setup';
+  const subtitle = !expressLoad.mod
+    ? 'The server stayed online in safe diagnostic mode so you can fix the missing setup items below.'
+    : 'The backend started cleanly on cPanel, and a few setup items still need attention below.';
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ranga Alta — Setup Diagnostics</title>
+    <style>
+      body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #FAF7F2; color: #1F1916; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; }
+      .card { max-width: 600px; width: 100%; background: #FFFFFF; border: 1px solid #E7DED2; border-radius: 16px; padding: 32px; box-shadow: 0 12px 32px rgba(31,25,22,0.06); }
+      h1 { margin: 0 0 8px; font-size: 24px; color: #6E1216; }
+      p { margin: 0 0 18px; line-height: 1.6; color: #544A43; font-size: 15px; }
+      .checks { list-style: none; margin: 0 0 20px; padding: 0; border: 1px solid #ECE4D9; border-radius: 12px; overflow: hidden; }
+      .checks li { display: grid; grid-template-columns: 1.2fr 1.6fr auto; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #ECE4D9; font-size: 13px; }
+      .checks li:last-child { border-bottom: none; }
+      .row-label { font-weight: 600; color: #1F1916; }
+      .row-detail { color: #62564E; word-break: break-word; }
+      .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+      .badge.ok { background: #E9F5EE; color: #1E6B3E; }
+      .badge.warn { background: #FBEAEA; color: #8F1D21; }
+      h2 { margin: 0 0 8px; font-size: 15px; color: #1F1916; }
+      ol { margin: 0 0 18px; padding-left: 20px; line-height: 1.8; color: #3D3530; font-size: 14px; }
+      code { background: #F4EDE4; padding: 2px 6px; border-radius: 4px; font-size: 12.5px; }
+      a { color: #8F1D21; text-decoration: none; font-weight: 600; }
+      .footer { margin: 0; font-size: 13px; color: #6E625A; }
+      @media (max-width: 520px) { .checks li { grid-template-columns: 1fr auto; } .row-detail { grid-column: 1 / -1; } }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>${escapeHtml(heading)}</h1>
+      <p>${escapeHtml(subtitle)}</p>
+      <ul class="checks">${rowsHtml}</ul>
+      <h2>Next steps in cPanel</h2>
+      <ol>${stepsHtml}</ol>
+      <p class="footer">Diagnostics JSON: <a href="/api/health">/api/health</a></p>
+    </main>
+  </body>
+</html>`;
+}
+
+function logDiagnosticSummary(diag) {
+  console.error(
+    `[Ranga Alta Startup] Diagnostic mode active — node=${diag.nodeVersion} (supported=${diag.nodeSupported}), packageJson=${diag.packageJsonFound}, distReady=${diag.distReady}, missingPackages=[${diag.missingPackages.join(', ')}].`
+  );
+  if (!diag.packageJsonFound) {
+    console.error(
+      '[Ranga Alta Startup] Confirm cPanel Setup Node.js App -> Application root points to "repositories/ranga-alta".'
+    );
+  }
+  if (diag.missingPackages.length > 0) {
+    console.error(
+      '[Ranga Alta Startup] Click "Run NPM Install" in cPanel Setup Node.js App, then click "Restart".'
+    );
+  }
+  if (!diag.nodeSupported) {
+    console.error(
+      '[Ranga Alta Startup] Switch cPanel Node.js version to 22.x LTS (requires >=20).'
+    );
+  }
+  if (!diag.distReady) {
+    console.error(
+      '[Ranga Alta Startup] Run "Run NPM Install" or "Run JS script -> build" to generate dist/.'
+    );
+  }
+}
+
+function startDiagnosticHttpServer() {
+  const diag = collectStartupDiagnostics();
+  logDiagnosticSummary(diag);
+
+  const server = http.createServer((req, res) => {
+    const reqUrl = new URL(req.url || '/', 'http://localhost');
+    const pathname = reqUrl.pathname;
+    const liveDiag = collectStartupDiagnostics();
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+
+    if (pathname === '/api/health') {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(
+        JSON.stringify({
+          status: liveDiag.status,
+          distReady: liveDiag.distReady,
+          packageJsonFound: liveDiag.packageJsonFound,
+          nodeVersion: liveDiag.nodeVersion,
+          nodeSupported: liveDiag.nodeSupported,
+          missingPackages: liveDiag.missingPackages,
+          usingEnvFallback: liveDiag.usingEnvFallback,
+          checks: liveDiag.checks,
+          uploadsPersistent: false,
+          paymentsConfigured: false,
+        })
+      );
+      return;
+    }
+
+    if (pathname.startsWith('/api/')) {
+      res.writeHead(503, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Retry-After': '30',
+      });
+      res.end(
+        JSON.stringify({
+          error:
+            'Server setup is incomplete. Open / for the cPanel setup checklist.',
+          missingPackages: liveDiag.missingPackages,
+          packageJsonFound: liveDiag.packageJsonFound,
+          nodeSupported: liveDiag.nodeSupported,
+          distReady: liveDiag.distReady,
+        })
+      );
+      return;
+    }
+
+    res.writeHead(503, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Retry-After': '30',
+    });
+    res.end(buildDiagnosticHtml(liveDiag));
+  });
+
+  if (typeof PORT === 'number' && !IS_PASSENGER) {
+    server.listen(PORT, '0.0.0.0', () => {
+      console.log(
+        `Ranga Alta diagnostic server listening on http://localhost:${PORT}`
+      );
+    });
+  } else {
+    server.listen(PORT, () => {
+      console.log(`Ranga Alta diagnostic server listening on ${PORT}`);
+    });
+  }
+  return server;
+}
+
+if (!expressLoad.mod) {
+  module.exports = {
+    registerApiAndUploads: () => {},
+    registerStaticFrontend: () => {},
+    startStandaloneServer: startDiagnosticHttpServer,
+    collectStartupDiagnostics,
+  };
+  if (process.env.RANGA_ALTA_EMBEDDED !== '1') {
+    startDiagnosticHttpServer();
+  }
+  return;
+}
+
+const express = expressLoad.mod;
 
 const ADMIN_EMAIL = 'daskushan1@gmail.com';
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
@@ -43,8 +340,6 @@ const IS_PERSISTENT_UPLOADS = Boolean(
     UPLOADS_DIR !== DEFAULT_UPLOADS_DIR &&
     !UPLOADS_DIR.startsWith(__dirname + path.sep)
 );
-const DIST_DIR = path.resolve(__dirname, 'dist');
-const INDEX_HTML_PATH = path.resolve(DIST_DIR, 'index.html');
 
 try {
   if (!fs.existsSync(UPLOADS_DIR)) {
@@ -322,37 +617,6 @@ async function computeOrderTotals(rawItems, stateInput, promoInput) {
   };
 }
 
-function buildPendingSetupHtml() {
-  return `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Ranga Alta — Completing Setup</title>
-    <style>
-      body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #FAF7F2; color: #1F1916; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; }
-      .card { max-width: 520px; width: 100%; background: #FFFFFF; border: 1px solid #E7DED2; border-radius: 16px; padding: 32px; box-shadow: 0 12px 32px rgba(31,25,22,0.06); }
-      h1 { margin: 0 0 8px; font-size: 24px; color: #6E1216; }
-      p { margin: 0 0 16px; line-height: 1.6; color: #544A43; font-size: 15px; }
-      ol { margin: 0 0 16px; padding-left: 20px; line-height: 1.8; color: #3D3530; font-size: 14px; }
-      code { background: #F4EDE4; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
-      a { color: #8F1D21; text-decoration: none; font-weight: 600; }
-    </style>
-  </head>
-  <body>
-    <main class="card">
-      <h1>Ranga Alta Server Is Online</h1>
-      <p>The backend started cleanly on cPanel, and only the storefront build (<code>dist/</code>) still needs to be generated.</p>
-      <ol>
-        <li>Open <strong>cPanel &rarr; Setup Node.js App</strong>.</li>
-        <li>Click <strong>Run NPM Install</strong> (or <strong>Run JS script &rarr; build</strong>).</li>
-        <li>Click <strong>Restart</strong> and refresh this page.</li>
-      </ol>
-      <p>Status endpoint: <a href="/api/health">/api/health</a></p>
-    </main>
-  </body>
-</html>`;
-}
 
 function registerApiAndUploads(app) {
   app.disable('x-powered-by');
@@ -491,13 +755,19 @@ function registerApiAndUploads(app) {
   // Lightweight public health check (never exposes secrets or filesystem paths).
   app.get('/api/health', (_req, res) => {
     const creds = getRazorpayCredentials();
+    const diag = collectStartupDiagnostics();
     res.setHeader('Cache-Control', 'no-store');
     res.json({
-      status: 'ok',
-      distReady: fs.existsSync(INDEX_HTML_PATH),
+      status: diag.status,
+      distReady: diag.distReady,
+      packageJsonFound: diag.packageJsonFound,
+      nodeVersion: diag.nodeVersion,
+      nodeSupported: diag.nodeSupported,
+      missingPackages: diag.missingPackages,
+      usingEnvFallback: diag.usingEnvFallback,
+      checks: diag.checks,
       uploadsPersistent: IS_PERSISTENT_UPLOADS,
       paymentsConfigured: Boolean(creds),
-      nodeVersion: process.version,
     });
   });
 
@@ -668,7 +938,7 @@ function registerStaticFrontend(app) {
     }
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Retry-After', '30');
-    res.status(503).type('html').send(buildPendingSetupHtml());
+    res.status(503).type('html').send(buildDiagnosticHtml(collectStartupDiagnostics()));
   });
 }
 
@@ -693,6 +963,7 @@ module.exports = {
   registerApiAndUploads,
   registerStaticFrontend,
   startStandaloneServer,
+  collectStartupDiagnostics,
 };
 
 // Auto-start when executed directly OR loaded by cPanel Phusion Passenger (require('./app.cjs')).
