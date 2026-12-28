@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node app.cjs",
-    "build": "vite build",
+    "build": "node scripts/cpanel-build.mjs",
     "preview": "vite preview",
     "clean": "rm -rf dist release",
     "lint": "tsc --noEmit"
