@@ -22,7 +22,7 @@ Log in to cPanel and search for **Setup Node.js App** (or **Application Manager*
 5. **Repository Name:** `ranga-alta`
 6. Click **Create**.
 7. Click **Manage → Pull or Deploy → Deploy HEAD Commit**.
-   - This runs `.cpanel.yml`, deploying `app.cjs`, `server.js`, `dist/`, `firebase-applet-config.json`, and a lightweight runtime `package.json` (`express` + `dotenv` only) into `/home/<your-user>/ranga-alta/`, and creates `/home/<your-user>/ranga-alta-uploads/`.
+   - This runs `.cpanel.yml`, deploying `app.cjs`, `server.js`, `dist/`, `firebase-applet-config.json`, and a lightweight runtime `package.json` (`express` + `dotenv` only) into `/home/<your-user>/rangaalta/`, and creates `/home/<your-user>/ranga-alta-uploads/`.
 
 ---
 

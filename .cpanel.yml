@@ -1,10 +1,10 @@
 ---
 deployment:
   tasks:
-    - /bin/mkdir -p "$HOME/ranga-alta" "$HOME/ranga-alta/tmp" "$HOME/ranga-alta-uploads"
-    - /bin/cp -f app.cjs server.js firebase-applet-config.json "$HOME/ranga-alta/"
-    - /bin/cp -f cpanel-package.json "$HOME/ranga-alta/package.json"
-    - /bin/rm -f "$HOME/ranga-alta/package-lock.json"
-    - /bin/rm -rf "$HOME/ranga-alta/dist"
-    - /bin/cp -R dist "$HOME/ranga-alta/dist"
-    - /bin/touch "$HOME/ranga-alta/tmp/restart.txt"
+    - /bin/mkdir -p "$HOME/rangaalta" "$HOME/rangaalta/tmp" "$HOME/ranga-alta-uploads"
+    - /bin/cp -f app.cjs server.js firebase-applet-config.json "$HOME/rangaalta/"
+    - /bin/cp -f cpanel-package.json "$HOME/rangaalta/package.json"
+    - /bin/rm -f "$HOME/rangaalta/package-lock.json"
+    - /bin/rm -rf "$HOME/rangaalta/dist"
+    - /bin/cp -R dist "$HOME/rangaalta/dist"
+    - /bin/touch "$HOME/rangaalta/tmp/restart.txt"
