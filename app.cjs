@@ -133,7 +133,7 @@ function buildDiagnosticHtml(diag) {
   }
   if (!diag.distReady) {
     steps.push(
-      'Build the storefront by clicking <strong>Run NPM Install</strong> (auto-builds on first run) or <strong>Run JS script &rarr; build</strong>.'
+      'Build the storefront by clicking <strong>Run JS script &rarr; build</strong> inside <strong>cPanel &rarr; Setup Node.js App</strong>.'
     );
   }
   steps.push('Click <strong>Restart</strong> and refresh this page.');
@@ -238,7 +238,7 @@ function logDiagnosticSummary(diag) {
   }
   if (!diag.distReady) {
     console.error(
-      '[Ranga Alta Startup] Run "Run NPM Install" or "Run JS script -> build" to generate dist/.'
+      '[Ranga Alta Startup] Click "Run JS script -> build" in cPanel Setup Node.js App to generate dist/.'
     );
   }
 }

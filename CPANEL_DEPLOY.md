@@ -35,12 +35,11 @@ Ranga Alta runs **straight from a cPanel Git clone** under **Setup Node.js App**
 
 ---
 
-## 3. Install, Auto-Build & Start
+## 3. Install, Build & Start
 
-1. Click **Run NPM Install**.
-   - A built-in `postinstall` script automatically builds the storefront (`dist/`) if it isn't present yet.
-2. Click **Restart**.
-3. *(Only if you ever see the "Completing Setup" screen)*: click **Run JS script → `build`**, then click **Restart**.
+1. Click **Run NPM Install** *(you can safely ignore the yellow `EBADENGINE` warnings from `@firebase/*` on Node `22.x`)*.
+2. Click **Run JS script → `build`** *(generates the storefront `dist/` inside your repo folder)*.
+3. Click **Restart**.
 
 ---
 

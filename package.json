@@ -11,7 +11,6 @@
     "dev": "tsx server.ts",
     "start": "node app.cjs",
     "build": "vite build",
-    "postinstall": "node scripts/ensure-dist.mjs",
     "preview": "vite preview",
     "clean": "rm -rf dist release",
     "lint": "tsc --noEmit"
