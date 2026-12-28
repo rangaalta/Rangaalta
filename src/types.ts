@@ -34,6 +34,11 @@ export const FIELD_LIMITS = {
   cancelReason: 250,
   timelineNote: 300,
   inquiryMessage: 800,
+  reviewAuthor: 80,
+  reviewTitle: 100,
+  reviewBody: 1200,
+  reviewDateLabel: 40,
+  reviewUrl: 500,
   maxItems: 20,
 } as const;
 
@@ -162,6 +167,28 @@ export interface Inquiry {
   updatedAt?: { seconds: number; nanoseconds: number } | null;
 }
 
+export type ReviewSource = 'website' | 'facebook' | 'instagram';
+
+export type ReviewStatus = 'pending' | 'approved' | 'rejected';
+
+export interface Review {
+  id: string;
+  productId: string;
+  productName: string;
+  userId: string;
+  authorName: string;
+  rating: number;
+  title?: string;
+  body: string;
+  source: ReviewSource;
+  sourceUrl?: string;
+  photoUrl?: string;
+  reviewDateLabel?: string;
+  status: ReviewStatus;
+  createdAt?: { seconds: number; nanoseconds: number } | null;
+  updatedAt?: { seconds: number; nanoseconds: number } | null;
+}
+
 export type AppRoute =
   | { page: 'home' }
   | { page: 'shop'; category?: ProductCategory }
@@ -171,5 +198,6 @@ export type AppRoute =
   | { page: 'checkout' }
   | { page: 'orders'; orderId?: string; tab?: 'my-orders' | 'studio' | 'inquiries' }
   | { page: 'admin-products' }
+  | { page: 'admin-reviews' }
   | { page: 'delivery-policy' }
   | { page: 'terms' };

@@ -1,17 +1,31 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, Minus, Plus } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useCatalog } from '../context/CatalogContext';
 import { BRAND_INFO, formatINR } from '../data/catalog';
-import { AppRoute, Product } from '../types';
+import {
+  computeRatingSummary,
+  fetchApprovedReviews,
+  fetchUserOwnReviews,
+} from '../firebase/reviews';
+import { AppRoute, Product, Review } from '../types';
 import { BrandImage } from './BrandImage';
+import { ProductReviewsSection } from './ProductReviewsSection';
+import { StarDisplay } from './StarRating';
 
 interface ProductDetailViewProps {
   product: Product;
   onNavigate: (next: AppRoute, sectionId?: string) => void;
+  onOpenSignIn: () => void;
 }
 
-export function ProductDetailView({ product, onNavigate }: ProductDetailViewProps) {
+export function ProductDetailView({
+  product,
+  onNavigate,
+  onOpenSignIn,
+}: ProductDetailViewProps) {
+  const { user } = useAuth();
   const { addItem, openDrawer } = useCart();
   const { products } = useCatalog();
   const [activeImage, setActiveImage] = useState(0);
@@ -20,6 +34,9 @@ export function ProductDetailView({ product, onNavigate }: ProductDetailViewProp
   const [inscription, setInscription] = useState('');
   const [giftWrap, setGiftWrap] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
+  const [approvedReviews, setApprovedReviews] = useState<Review[]>([]);
+  const [ownReviews, setOwnReviews] = useState<Review[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
 
   useEffect(() => {
     setActiveImage(0);
@@ -29,6 +46,39 @@ export function ProductDetailView({ product, onNavigate }: ProductDetailViewProp
     setGiftWrap(false);
     setJustAdded(false);
   }, [product]);
+
+  useEffect(() => {
+    let active = true;
+    setReviewsLoading(true);
+    fetchApprovedReviews()
+      .then((all) => {
+        if (!active) return;
+        setApprovedReviews(all.filter((r) => r.productId === product.id));
+      })
+      .finally(() => {
+        if (active) setReviewsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [product.id]);
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.uid) {
+      setOwnReviews([]);
+      return;
+    }
+    fetchUserOwnReviews(user.uid).then((mine) => {
+      if (!active) return;
+      setOwnReviews(mine.filter((r) => r.productId === product.id));
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.uid, product.id]);
+
+  const ratingSummary = computeRatingSummary(approvedReviews);
 
   const variant =
     product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0];
@@ -118,11 +168,34 @@ export function ProductDetailView({ product, onNavigate }: ProductDetailViewProp
               {product.name}
             </h1>
             <p className="font-bengali text-sm text-[#8F1D21]">{product.bengaliName}</p>
-            <div className="pt-2 flex items-baseline gap-2">
-              <p className="text-2xl font-semibold text-[#1F1916] tabular-nums">
-                {formatINR(unitPrice)}
-              </p>
-              <span className="text-xs text-[#66594F]">+ shipping (Free ≥ ₹999)</span>
+            <div className="pt-2 flex flex-wrap items-baseline justify-between gap-3">
+              <div className="flex items-baseline gap-2">
+                <p className="text-2xl font-semibold text-[#1F1916] tabular-nums">
+                  {formatINR(unitPrice)}
+                </p>
+                <span className="text-xs text-[#66594F]">+ shipping (Free ≥ ₹999)</span>
+              </div>
+              {ratingSummary.count > 0 && (
+                <a
+                  href="#customer-reviews"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document
+                      .getElementById('customer-reviews')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className="inline-flex items-center gap-1.5 text-xs text-[#66594F] hover:text-[#8F1D21] transition-colors"
+                >
+                  <StarDisplay rating={ratingSummary.average} />
+                  <span className="font-semibold text-[#1F1916] tabular-nums">
+                    {ratingSummary.average.toFixed(1)}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums underline underline-offset-4 decoration-[#C7B8A5]">
+                    {ratingSummary.count} {ratingSummary.count === 1 ? 'review' : 'reviews'}
+                  </span>
+                </a>
+              )}
             </div>
           </div>
 
@@ -272,6 +345,16 @@ export function ProductDetailView({ product, onNavigate }: ProductDetailViewProp
           </dl>
         </div>
       </div>
+
+      {/* Customer reviews */}
+      <ProductReviewsSection
+        product={product}
+        approvedReviews={approvedReviews}
+        ownReviews={ownReviews}
+        loading={reviewsLoading}
+        onOpenSignIn={onOpenSignIn}
+        onSubmitted={(created) => setOwnReviews((prev) => [created, ...prev])}
+      />
 
       {/* Related pieces */}
       <section className="mt-20 pt-14 border-t border-[#E6DDD0]">

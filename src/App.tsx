@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AdminProductsView } from './components/AdminProductsView';
+import { AdminReviewsView } from './components/AdminReviewsView';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutView } from './components/CheckoutView';
 import { ContactView } from './components/ContactView';
@@ -26,6 +27,7 @@ function parseHash(): AppRoute {
   if (!hash) return { page: 'home' };
   const parts = hash.split('?')[0].split('/').filter(Boolean);
   if (parts[0] === 'admin' && parts[1] === 'products') return { page: 'admin-products' };
+  if (parts[0] === 'admin' && parts[1] === 'reviews') return { page: 'admin-reviews' };
   if (parts[0] === 'shop') {
     const maybeCat = parts[1] as ProductCategory | undefined;
     return {
@@ -53,6 +55,7 @@ function parseHash(): AppRoute {
 
 function toHash(route: AppRoute): string {
   if (route.page === 'admin-products') return '#/admin/products';
+  if (route.page === 'admin-reviews') return '#/admin/reviews';
   if (route.page === 'shop') {
     return route.category && route.category !== 'all'
       ? `#/shop/${route.category}`
@@ -97,6 +100,7 @@ function AppShell() {
     else if (route.page === 'checkout') title = 'Checkout — Ranga Alta';
     else if (route.page === 'orders') title = 'Orders & Tracking — Ranga Alta';
     else if (route.page === 'admin-products') title = 'Manage Products — Ranga Alta';
+    else if (route.page === 'admin-reviews') title = 'Manage Reviews — Ranga Alta';
     else if (route.page === 'product') {
       const prod = findBySlug(route.slug);
       title = prod ? `${prod.name} — Ranga Alta` : 'Product — Ranga Alta';
@@ -146,7 +150,11 @@ function AppShell() {
         {route.page === 'delivery-policy' && <DeliveryPolicyView onNavigate={navigate} />}
         {route.page === 'terms' && <TermsConditionsView onNavigate={navigate} />}
         {route.page === 'product' && activeProduct && (
-          <ProductDetailView product={activeProduct} onNavigate={navigate} />
+          <ProductDetailView
+            product={activeProduct}
+            onNavigate={navigate}
+            onOpenSignIn={handleOpenSignIn}
+          />
         )}
         {route.page === 'checkout' && <CheckoutView onNavigate={navigate} />}
         {route.page === 'orders' && (
@@ -157,6 +165,7 @@ function AppShell() {
           />
         )}
         {route.page === 'admin-products' && <AdminProductsView onNavigate={navigate} />}
+        {route.page === 'admin-reviews' && <AdminReviewsView onNavigate={navigate} />}
       </div>
 
       <Footer onNavigate={navigate} />

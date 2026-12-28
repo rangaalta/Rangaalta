@@ -1,10 +1,17 @@
-import { useState } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowRight, Check, ExternalLink } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useCatalog } from '../context/CatalogContext';
 import { BRAND_INFO, formatINR } from '../data/catalog';
-import { AppRoute, Product } from '../types';
+import {
+  fetchApprovedReviews,
+  formatReviewDate,
+  REVIEW_SOURCE_LABELS,
+  STOREFRONT_PRODUCT_ID,
+} from '../firebase/reviews';
+import { AppRoute, Product, Review } from '../types';
 import { BrandImage } from './BrandImage';
+import { StarDisplay } from './StarRating';
 
 interface HomeViewProps {
   onNavigate: (next: AppRoute, sectionId?: string) => void;
@@ -14,6 +21,18 @@ export function HomeView({ onNavigate }: HomeViewProps) {
   const { addItem, openDrawer } = useCart();
   const { products } = useCatalog();
   const [addedSlug, setAddedSlug] = useState<string | null>(null);
+  const [recentReviews, setRecentReviews] = useState<Review[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetchApprovedReviews().then((list) => {
+      if (!active) return;
+      setRecentReviews(list.slice(0, 3));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const featuredProducts = products.slice(0, 3);
 
@@ -293,6 +312,95 @@ export function HomeView({ onNavigate }: HomeViewProps) {
           </div>
         </div>
       </section>
+
+      {/* Section 4: Approved Customer & Social Reviews (only shown when real approved reviews exist) */}
+      {recentReviews.length > 0 && (
+        <section className="max-w-6xl mx-auto px-6 py-16 border-t border-[#E6DDD0]">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div className="space-y-2">
+              <p className="text-xs text-[#8F1D21] font-medium">Customer Stories</p>
+              <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#1F1916]">
+                Words from Brides & Families
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate({ page: 'shop' })}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#8F1D21] hover:text-[#6E1216] underline underline-offset-8 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Browse Pieces
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {recentReviews.map((review) => {
+              const dateText = formatReviewDate(review);
+              const linkedProduct =
+                review.productId !== STOREFRONT_PRODUCT_ID
+                  ? products.find((p) => p.id === review.productId)
+                  : undefined;
+
+              return (
+                <article
+                  key={review.id}
+                  className="bg-white border border-[#E6DDD0] p-6 flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <StarDisplay rating={review.rating} />
+                      {review.sourceUrl ? (
+                        <a
+                          href={review.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#8F1D21] hover:underline underline-offset-4 shrink-0"
+                        >
+                          <span>View post</span>
+                          <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                        </a>
+                      ) : null}
+                    </div>
+
+                    {review.title && (
+                      <h3 className="font-display text-xl font-semibold text-[#1F1916] leading-snug">
+                        {review.title}
+                      </h3>
+                    )}
+
+                    <p className="text-sm text-[#3F352E] leading-relaxed line-clamp-5">
+                      {review.body}
+                    </p>
+                  </div>
+
+                  <div className="pt-3 border-t border-[#E6DDD0]/80 space-y-1 text-xs text-[#66594F]">
+                    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <span className="font-medium text-[#1F1916]">{review.authorName}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{REVIEW_SOURCE_LABELS[review.source]}</span>
+                      {dateText ? (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{dateText}</span>
+                        </>
+                      ) : null}
+                    </p>
+                    {linkedProduct && (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate({ page: 'product', slug: linkedProduct.slug })}
+                        className="text-[11px] text-[#8F1D21] hover:underline underline-offset-4 cursor-pointer"
+                      >
+                        {linkedProduct.name}
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </main>
   );
 }
