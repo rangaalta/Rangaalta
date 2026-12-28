@@ -2,9 +2,8 @@
 deployment:
   tasks:
     - /bin/mkdir -p "$HOME/rangaalta" "$HOME/rangaalta/tmp" "$HOME/ranga-alta-uploads"
-    - /bin/cp -f app.cjs server.js firebase-applet-config.json "$HOME/rangaalta/"
+    - /bin/cp -f app.cjs firebase-applet-config.json "$HOME/rangaalta/"
     - /bin/cp -f cpanel-package.json "$HOME/rangaalta/package.json"
     - /bin/rm -f "$HOME/rangaalta/package-lock.json"
-    - /bin/rm -rf "$HOME/rangaalta/dist"
-    - /bin/cp -R dist "$HOME/rangaalta/dist"
+    - /bin/sh -c 'if [ -d dist ]; then rm -rf "$HOME/rangaalta/dist" && cp -R dist "$HOME/rangaalta/dist"; fi'
     - /bin/touch "$HOME/rangaalta/tmp/restart.txt"

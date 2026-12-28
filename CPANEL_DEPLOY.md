@@ -1,77 +1,73 @@
-# Deploying Ranga Alta to Hostinger & cPanel
+# Deploying Ranga Alta to cPanel (`rangaalta.site`)
 
-This repository supports **both** **Hostinger Node.js Web App** and **cPanel Setup Node.js App** in full server mode (Razorpay payments, verified admin photo uploads, and Firebase Auth/Firestore).
-
-Every push to `main` automatically triggers the **GitHub Actions** workflow (`Build Hostinger & cPanel Deployment ZIPs`), which compiles the storefront (`dist/`), builds both standalone server entry files (`server.js` for Hostinger, `app.cjs` for cPanel), and publishes two lightweight, ready-to-upload ZIP bundles containing only runtime dependencies (`express` and `dotenv`).
+Ranga Alta runs **straight from a cPanel Git clone** under **Setup Node.js App** (Phusion Passenger, Node.js `22.x`). No GitHub Actions, no separate `server.js` build, and no manual ZIP downloads are required—`app.cjs` is the complete, self-contained server.
 
 ---
 
-## Option A: Automated ZIP Deploy (Recommended for Both Hosts)
+## 1. Clone Your Repository in cPanel
 
-1. Push your latest code to the `main` branch on GitHub.
-2. Open your repository on GitHub → **Actions** tab → click the latest completed workflow run.
-3. Under **Artifacts**, download:
-   - **`ranga-alta-cpanel.zip`** for cPanel
-   - **`ranga-alta-hostinger.zip`** for Hostinger
+1. Open **cPanel → Git™ Version Control → Create**.
+2. Keep **Clone a Repository** turned **ON**.
+3. **Clone URL:** paste your HTTPS GitHub URL (`https://github.com/YOUR-USERNAME/YOUR-REPO.git`).
+4. **Repository Path:** `repositories/ranga-alta`
+5. **Repository Name:** `ranga-alta`
+6. Click **Create**.
 
-*(You can also generate the exact same two ZIPs locally with `npm run build && npm run package`.)*
+*(Also open **cPanel → File Manager** and create a sibling folder named `ranga-alta-uploads` in your home directory—e.g. `/home/<your-user>/ranga-alta-uploads`—so uploaded product photos never get overwritten during updates.)*
 
 ---
 
-## Deploying to cPanel (Setup Node.js App / Passenger)
+## 2. Configure Setup Node.js App
 
-1. Open **cPanel → File Manager** and create/open `/home/<your-user>/rangaalta/` (also make sure `/home/<your-user>/ranga-alta-uploads/` exists outside the app folder so photos survive updates).
-2. Upload **`ranga-alta-cpanel.zip`** into `/home/<your-user>/rangaalta/` and click **Extract**.
-   - Confirm you see `package.json`, `app.cjs`, `server.js`, `firebase-applet-config.json`, `dist/`, and `tmp/`.
-3. Open **cPanel → Setup Node.js App** and confirm:
-   - **Node.js version:** `20.x` or `22.x`
+1. Open **cPanel → Setup Node.js App → Create Application** (or edit your existing app).
+2. Set:
+   - **Node.js version:** `22.x` *(or `20.x`)*
    - **Application mode:** `Production`
-   - **Application root:** `rangaalta`
-   - **Application URL:** `rangaalta.in`
+   - **Application root:** `repositories/ranga-alta` *(your cloned repo folder)*
+   - **Application URL:** `rangaalta.site`
    - **Application startup file:** `app.cjs`
-4. Add **Environment variables**:
+3. Under **Environment variables**, add:
    - `NODE_ENV` = `production`
    - `UPLOADS_DIR` = `/home/<your-user>/ranga-alta-uploads`
    - `RAZORPAY_KEY_ID` = *(your Razorpay key ID)*
    - `RAZORPAY_KEY_SECRET` = *(your Razorpay key secret)*
-5. Click **Save**, then **Run NPM Install** *(finishes in seconds)*, then **Restart**.
-
-> **Optional cPanel Git deploy:** If your cPanel supports **Deploy HEAD Commit** and pre-built `dist/` is present, `.cpanel.yml` automatically deploys into `$HOME/rangaalta` and preserves `$HOME/ranga-alta-uploads`.
+4. Click **Save** / **Create**.
 
 ---
 
-## Deploying to Hostinger (Node.js Web App)
+## 3. Install, Auto-Build & Start
 
-You can deploy to Hostinger **either** with the slim pre-built ZIP **or** by connecting GitHub directly.
-
-### Using `ranga-alta-hostinger.zip` (Fastest)
-1. In **hPanel → Websites → Add / Manage → Node.js Web App**, upload **`ranga-alta-hostinger.zip`**.
-2. Set:
-   - **Node.js version:** `20.x` or `22.x`
-   - **Entry file / Start command:** `server.js` (`npm start`)
-   - **Build command:** *(leave empty — already built in the ZIP)*
-3. Add **Environment variables**:
-   - `NODE_ENV` = `production`
-   - `UPLOADS_DIR` = *(persistent folder outside the app root, e.g., `/home/<your-user>/ranga-alta-uploads`)*
-   - `RAZORPAY_KEY_ID` = *(your Razorpay key ID)*
-   - `RAZORPAY_KEY_SECRET` = *(your Razorpay key secret)*
-4. Deploy / Restart.
-
-### Using Direct GitHub Connection on Hostinger
-1. Connect this repository in **hPanel → Node.js Web App**.
-2. Use:
-   - **Node.js version:** `20.x` or `22.x`
-   - **Build command:** `npm run build`
-   - **Start command:** `npm start` *(runs `node server.js`)*
-3. Add the same four environment variables listed above.
+1. Click **Run NPM Install**.
+   - A built-in `postinstall` script automatically builds the storefront (`dist/`) if it isn't present yet.
+2. Click **Restart**.
+3. *(Only if you ever see the "Completing Setup" screen)*: click **Run JS script → `build`**, then click **Restart**.
 
 ---
 
-## One-Time Domain Setup & Live Verification
+## 4. One-Time Domain Setup for Google Sign-In
 
-1. **Firebase Authorized Domains:** In **Firebase Console → Authentication → Settings → Authorized domains**, add `rangaalta.in` (and `www.rangaalta.in` if used) so Google Sign-In works on your live site.
-2. **Verify your live deployment:** Visit `https://rangaalta.in/api/health` and confirm:
-   - `"status": "ok"`
-   - `"uploadsPersistent": true` (once `UPLOADS_DIR` points outside the app folder)
-   - `"paymentsConfigured": true` (once both Razorpay keys are set)
-3. **Updating later:** Download the newest ZIP from GitHub **Actions**, extract over the existing app folder (your external `ranga-alta-uploads` photos and hosting env vars stay untouched), and click **Restart**.
+1. Open **Firebase Console → Authentication → Settings → Authorized domains**.
+2. Click **Add domain** and add:
+   - `rangaalta.site`
+   - `www.rangaalta.site` *(if you use the `www` subdomain)*
+
+---
+
+## 5. Verify Your Live Site
+
+Open **`https://rangaalta.site/api/health`** in your browser. You should see:
+
+- `"status": "ok"`
+- `"distReady": true`
+- `"uploadsPersistent": true` *(once `UPLOADS_DIR` points outside the repo)*
+- `"paymentsConfigured": true` *(once both Razorpay keys are added)*
+
+---
+
+## Updating Your Site Later
+
+1. Open **cPanel → Git™ Version Control → Manage → Pull or Deploy → Update from Remote**.
+2. Open **cPanel → Setup Node.js App** → click **Run JS script → `build`** *(refreshes the storefront)*.
+3. Click **Restart**.
+
+Your external `ranga-alta-uploads` product photos and cPanel environment variables stay completely untouched across every update.

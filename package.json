@@ -3,18 +3,17 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "main": "server.js",
+  "main": "app.cjs",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "dev": "tsx server.ts",
-    "start": "node server.js",
-    "build": "vite build && npm run build:server",
-    "build:server": "esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=server.js && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --define:import.meta.url=__cpanelFileUrl --banner:js=\"var __cpanelFileUrl = require('node:url').pathToFileURL(__filename).href;\" --outfile=app.cjs",
+    "start": "node app.cjs",
+    "build": "vite build",
+    "postinstall": "node scripts/ensure-dist.mjs",
     "preview": "vite preview",
-    "package": "node scripts/package-deploy.mjs",
-    "clean": "rm -rf dist server.js app.cjs release",
+    "clean": "rm -rf dist release",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
