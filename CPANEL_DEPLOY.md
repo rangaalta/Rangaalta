@@ -71,3 +71,14 @@ Open **`https://rangaalta.site/api/health`** in your browser. You should see:
 3. Click **Restart**.
 
 Your external `ranga-alta-uploads` product photos and cPanel environment variables stay completely untouched across every update.
+
+---
+
+## Troubleshooting (`503 Service Unavailable`)
+
+- **"Enter to the virtual environment..." banner:** This is **not** an error—it is a normal helper notice shown by cPanel. Use it to double-check your folder and Node version!
+  - If it mentions `nodevenv/rangaalta/24`, cPanel is looking in `rangaalta` on Node `24.x`.
+  - If your cloned repo (`package.json` and `app.cjs`) lives in `repositories/ranga-alta`, edit (or recreate) the app in **Setup Node.js App** with **Application root** set to **`repositories/ranga-alta`** and **Node.js version** set to **`22.x` LTS**.
+  - Click **Save → Run NPM Install → Restart**.
+- **Check `stderr.log`:** Open **cPanel → File Manager → `repositories/ranga-alta/stderr.log`** and read the last 10 lines for the exact startup message.
+- **If you see "Missing required package":** Click **Run NPM Install** inside the matching **Setup Node.js App** entry, wait for it to finish, then click **Restart**.

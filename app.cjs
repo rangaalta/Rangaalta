@@ -3,8 +3,22 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const dotenv = require('dotenv');
-const express = require('express');
+
+function requireRuntimePackage(name) {
+  try {
+    return require(name);
+  } catch (err) {
+    if (err && err.code === 'MODULE_NOT_FOUND') {
+      console.error(
+        `[Ranga Alta Startup] Missing required package "${name}". In cPanel -> Setup Node.js App, confirm Application root points to "repositories/ranga-alta" (where package.json lives), select Node.js 22.x, click "Run NPM Install", and then click "Restart".`
+      );
+    }
+    throw err;
+  }
+}
+
+const dotenv = requireRuntimePackage('dotenv');
+const express = requireRuntimePackage('express');
 
 // Always load .env from the app root, regardless of Passenger's working directory.
 dotenv.config({ path: path.resolve(__dirname, '.env') });
