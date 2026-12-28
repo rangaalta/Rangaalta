@@ -18,7 +18,7 @@ const PROCESS_STEPS = [
   },
   {
     step: '03. Freehand Kolka & Script',
-    text: 'Using fine squirrel-hair brushes, Gouranga D paints delicate lotus vines, dotted alpana rings, and optional Bengali couple names directly onto the vessel body.',
+    text: 'Using fine squirrel-hair brushes, Diya Das paints delicate lotus vines, dotted alpana rings, and optional Bengali couple names directly onto the vessel body.',
   },
   {
     step: '04. Pearl Trim & Protective Seal',

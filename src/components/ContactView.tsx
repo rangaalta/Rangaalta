@@ -70,7 +70,7 @@ export function ContactView({ onNavigate }: ContactViewProps) {
       setMessage('');
       setFeedback({
         ok: true,
-        text: 'Inquiry saved! Gouranga D will reach out shortly via phone or WhatsApp.',
+        text: 'Inquiry saved! Diya Das will reach out shortly via phone or WhatsApp.',
       });
     } catch (err) {
       setFeedback({

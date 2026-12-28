@@ -11,7 +11,7 @@ export const BRAND_INFO = {
   phoneDigits: '917602754627',
   email: 'daskushan1@gmail.com',
   instagramHandle: '@ranga_alta',
-  managerName: 'Gouranga D',
+  managerName: 'Diya Das',
   upiId: '7602754627@upi',
   freeShippingThreshold: 999,
   giftWrapFee: 50,
@@ -54,7 +54,7 @@ export const ORDER_STATUS_META: Record<
   painting: {
     label: 'Hand-Painting',
     bengali: 'হাতে রঙ করা হচ্ছে',
-    description: 'Gouranga D is painting your vessel and lettering any inscription.',
+    description: 'Diya Das is painting your vessel and lettering any inscription.',
     stepIndex: 1,
   },
   packed: {
