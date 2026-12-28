@@ -1,0 +1,17 @@
+{
+  "name": "ranga-alta-server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "app.cjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node app.cjs"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2"
+  }
+}

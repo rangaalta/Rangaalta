@@ -1,16 +1,10 @@
 ---
 deployment:
   tasks:
-    # Replace YOUR_CPANEL_USERNAME with your actual cPanel username (right sidebar of cPanel Home).
-    - export DEPLOYPATH=/home/
-rangaal690/ranga-alta
-    - export UPLOADSPATH=/home/
-rangaal690/ranga-alta-uploads
-    - /bin/mkdir -p "$DEPLOYPATH" "$DEPLOYPATH/tmp" "$UPLOADSPATH"
-    # Copy runtime server and pre-built storefront files (leaves node_modules, .env, and uploads untouched).
-    - /bin/cp -f app.cjs server.js package.json firebase-applet-config.json "$DEPLOYPATH/"
-    - test -f package-lock.json && /bin/cp -f package-lock.json "$DEPLOYPATH/" || true
-    - /bin/rm -rf "$DEPLOYPATH/dist"
-    - /bin/cp -R dist "$DEPLOYPATH/dist"
-    # Trigger Phusion Passenger reload automatically after every deploy.
-    - /bin/touch "$DEPLOYPATH/tmp/restart.txt"
+    - /bin/mkdir -p "$HOME/ranga-alta" "$HOME/ranga-alta/tmp" "$HOME/ranga-alta-uploads"
+    - /bin/cp -f app.cjs server.js firebase-applet-config.json "$HOME/ranga-alta/"
+    - /bin/cp -f cpanel-package.json "$HOME/ranga-alta/package.json"
+    - /bin/rm -f "$HOME/ranga-alta/package-lock.json"
+    - /bin/rm -rf "$HOME/ranga-alta/dist"
+    - /bin/cp -R dist "$HOME/ranga-alta/dist"
+    - /bin/touch "$HOME/ranga-alta/tmp/restart.txt"
