@@ -28,7 +28,7 @@ Log in to cPanel and search for **Setup Node.js App** (or **Application Manager*
 
 ## 3. Quick File Manager check (2 seconds)
 
-Open **cPanel → File Manager → `ranga-alta`** and confirm you see:
+Open **cPanel → File Manager → `rangaalta`** and confirm you see:
 
 - `package.json`
 - `app.cjs`
@@ -44,7 +44,7 @@ Open **cPanel → File Manager → `ranga-alta`** and confirm you see:
 2. Confirm:
    - **Node.js version:** `20.x` or `22.x`
    - **Application mode:** `Production`
-   - **Application root:** `ranga-alta` *(must match the folder from Step 3)*
+   - **Application root:** `rangaalta` *(must match the folder from Step 3)*
    - **Application URL:** `rangaalta.in`
    - **Application startup file:** `app.cjs`
 3. Under **Environment variables**, add:
