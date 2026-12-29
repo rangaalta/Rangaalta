@@ -664,6 +664,14 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
             >
               Manage Slides
             </button>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => onNavigate({ page: 'admin-team' })}
+              className="hover:text-[#8F1D21] cursor-pointer"
+            >
+              Manage Team
+            </button>
           </div>
           <h1 className="font-display text-4xl font-semibold text-[#1F1916]">
             {mode === 'edit'

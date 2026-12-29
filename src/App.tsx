@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AdminProductsView } from './components/AdminProductsView';
 import { AdminReviewsView } from './components/AdminReviewsView';
 import { AdminSlidesView } from './components/AdminSlidesView';
+import { AdminTeamView } from './components/AdminTeamView';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutView } from './components/CheckoutView';
 import { ContactView } from './components/ContactView';
@@ -30,6 +31,7 @@ function parseHash(): AppRoute {
   if (parts[0] === 'admin' && parts[1] === 'products') return { page: 'admin-products' };
   if (parts[0] === 'admin' && parts[1] === 'reviews') return { page: 'admin-reviews' };
   if (parts[0] === 'admin' && parts[1] === 'slides') return { page: 'admin-slides' };
+  if (parts[0] === 'admin' && parts[1] === 'team') return { page: 'admin-team' };
   if (parts[0] === 'shop') {
     const maybeCat = parts[1] as ProductCategory | undefined;
     return {
@@ -59,6 +61,7 @@ function toHash(route: AppRoute): string {
   if (route.page === 'admin-products') return '#/admin/products';
   if (route.page === 'admin-reviews') return '#/admin/reviews';
   if (route.page === 'admin-slides') return '#/admin/slides';
+  if (route.page === 'admin-team') return '#/admin/team';
   if (route.page === 'shop') {
     return route.category && route.category !== 'all'
       ? `#/shop/${route.category}`
@@ -131,6 +134,8 @@ function AppShell() {
       title = 'Manage Reviews – Ranga Alta';
     } else if (route.page === 'admin-slides') {
       title = 'Manage Slides – Ranga Alta';
+    } else if (route.page === 'admin-team') {
+      title = 'Manage Team – Ranga Alta';
     } else if (route.page === 'product' && activeProduct) {
       title = `${activeProduct.name} – Ranga Alta`;
       description = activeProduct.tagline.slice(0, 158);
@@ -241,6 +246,7 @@ function AppShell() {
         {route.page === 'admin-products' && <AdminProductsView onNavigate={navigate} />}
         {route.page === 'admin-reviews' && <AdminReviewsView onNavigate={navigate} />}
         {route.page === 'admin-slides' && <AdminSlidesView onNavigate={navigate} />}
+        {route.page === 'admin-team' && <AdminTeamView onNavigate={navigate} />}
       </div>
 
       <Footer onNavigate={navigate} />

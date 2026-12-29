@@ -44,6 +44,9 @@ export const FIELD_LIMITS = {
   slideSubtitle: 160,
   slideCtaLabel: 40,
   slideCtaHref: 200,
+  teamMemberName: 80,
+  teamMemberRole: 80,
+  teamMemberPhotoUrl: 500,
   maxItems: 20,
 } as const;
 
@@ -209,6 +212,18 @@ export interface Slide {
   updatedAt?: { seconds: number; nanoseconds: number } | null;
 }
 
+export interface TeamMember {
+  id: string;
+  name: string;
+  role: string;
+  photoUrl?: string;
+  sortOrder: number;
+  active: boolean;
+  source?: 'starter' | 'firestore';
+  createdAt?: { seconds: number; nanoseconds: number } | null;
+  updatedAt?: { seconds: number; nanoseconds: number } | null;
+}
+
 export type AppRoute =
   | { page: 'home' }
   | { page: 'shop'; category?: ProductCategory }
@@ -220,5 +235,6 @@ export type AppRoute =
   | { page: 'admin-products' }
   | { page: 'admin-reviews' }
   | { page: 'admin-slides' }
+  | { page: 'admin-team' }
   | { page: 'delivery-policy' }
   | { page: 'terms' };

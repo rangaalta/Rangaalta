@@ -12,6 +12,7 @@ import {
 import { AppRoute, Product, Review } from '../types';
 import { BrandImage } from './BrandImage';
 import { HeroSlideshow } from './HeroSlideshow';
+import { MeetTeamSection } from './MeetTeamSection';
 import { StarDisplay } from './StarRating';
 
 interface HomeViewProps {
@@ -234,7 +235,10 @@ export function HomeView({ onNavigate }: HomeViewProps) {
         </div>
       </section>
 
-      {/* Section 4: Approved Customer & Social Reviews (only shown when real approved reviews exist) */}
+      {/* Section 4: Minimal Meet Our Team section */}
+      <MeetTeamSection />
+
+      {/* Section 5: Approved Customer & Social Reviews (only shown when real approved reviews exist) */}
       {recentReviews.length > 0 && (
         <section className="max-w-6xl mx-auto px-6 py-16 border-t border-[#E6DDD0]">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">

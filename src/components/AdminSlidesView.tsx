@@ -428,6 +428,14 @@ export function AdminSlidesView({ onNavigate }: AdminSlidesViewProps) {
             <span aria-hidden="true">·</span>
             <button
               type="button"
+              onClick={() => onNavigate({ page: 'admin-team' })}
+              className="hover:text-[#8F1D21] cursor-pointer"
+            >
+              Manage Team
+            </button>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
               onClick={() => onNavigate({ page: 'orders', tab: 'studio' })}
               className="hover:text-[#8F1D21] cursor-pointer"
             >

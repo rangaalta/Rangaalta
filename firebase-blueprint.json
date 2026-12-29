@@ -202,6 +202,21 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["featuredProductIds", "updatedAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Ranga Alta studio team member shown in the minimal homepage Meet Our Team section and managed strictly by store admins.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "role": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "role", "sortOrder", "active", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -240,6 +255,10 @@
     "/storeSettings/{settingId}": {
       "schema": { "$ref": "StoreSettings" },
       "description": "Storefront layout settings such as the curated 3 featured product IDs for the homepage."
+    },
+    "/teamMembers/{memberId}": {
+      "schema": { "$ref": "TeamMember" },
+      "description": "Homepage Meet Our Team profiles readable publicly when active and managed exclusively by store admins."
     }
   }
 }
