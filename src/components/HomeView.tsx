@@ -204,53 +204,32 @@ export function HomeView({ onNavigate }: HomeViewProps) {
       </section>
 
       {/* Section 3: Heritage Story & Custom Orders teaser linking to /craft and /contact */}
-      <section className="max-w-6xl mx-auto px-6 py-16 border-t border-[#E6DDD0]">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-6 grid grid-cols-2 gap-4">
-            <div className="aspect-square overflow-hidden border border-[#E6DDD0] bg-[#F4EFE6]">
-              <BrandImage
-                src="/assets/brand/sindur_pearl_detail.jpg"
-                alt="Fine white floral brushwork on crimson Gachkouto"
-                className="w-full h-full object-cover"
-                fallbackTitle="Sindur Brushwork"
-              />
-            </div>
-            <div className="aspect-square overflow-hidden border border-[#E6DDD0] bg-[#F4EFE6]">
-              <BrandImage
-                src="/assets/brand/halud_detail.jpg"
-                alt="Maroon alpana scrollwork on turmeric yellow Gachkouto"
-                className="w-full h-full object-cover"
-                fallbackTitle="Halud Scrollwork"
-              />
-            </div>
-          </div>
-
-          <div className="lg:col-span-6 space-y-5">
-            <p className="text-xs text-[#8F1D21] font-medium">Nabadwip Heritage</p>
-            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#1F1916] text-balance">
-              Painted by hand for your most sacred wedding moments.
-            </h2>
-            <p className="text-sm sm:text-base text-[#66594F] leading-relaxed">
-              Every Gachkouto is crafted in small batches by {BRAND_INFO.managerName} at our
-              Chakipara Dakshin studio in Nabadwip — sealed in protective gloss and available with
-              personalised Bengali names or wedding dates.
-            </p>
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              <button
-                type="button"
-                onClick={() => onNavigate({ page: 'craft' })}
-                className="px-6 py-3 text-sm font-medium bg-[#1F1916] text-white hover:bg-[#8F1D21] transition-colors rounded-sm cursor-pointer"
-              >
-                Read Our Craft Story
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate({ page: 'contact' })}
-                className="px-6 py-3 text-sm font-medium border border-[#1F1916] text-[#1F1916] hover:bg-[#1F1916] hover:text-white transition-colors rounded-sm cursor-pointer"
-              >
-                Custom & Bulk Inquiries
-              </button>
-            </div>
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16 border-t border-[#E6DDD0]">
+        <div className="max-w-2xl mx-auto text-center flex flex-col items-center space-y-5">
+          <p className="text-xs text-[#8F1D21] font-medium">Nabadwip Heritage</p>
+          <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#1F1916] text-balance">
+            Painted by hand for your most sacred wedding moments.
+          </h2>
+          <p className="text-sm sm:text-base text-[#66594F] leading-relaxed">
+            Every Gachkouto is crafted in small batches by {BRAND_INFO.managerName} at our
+            Chakipara Dakshin studio in Nabadwip — sealed in protective gloss and available with
+            personalised Bengali names or wedding dates.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+            <button
+              type="button"
+              onClick={() => onNavigate({ page: 'craft' })}
+              className="px-6 py-3 text-sm font-medium bg-[#1F1916] text-white hover:bg-[#8F1D21] transition-colors rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Read Our Craft Story
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate({ page: 'contact' })}
+              className="px-6 py-3 text-sm font-medium border border-[#1F1916] text-[#1F1916] hover:bg-[#1F1916] hover:text-white transition-colors rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Custom & Bulk Inquiries
+            </button>
           </div>
         </div>
       </section>
