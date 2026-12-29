@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
+  Images,
   LogOut,
   Menu,
   MessageSquareQuote,
@@ -219,6 +220,15 @@ export function Header({ route, onNavigate, onOpenSignIn }: HeaderProps) {
                         <MessageSquareQuote className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Manage Reviews</span>
                       </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => go({ page: 'admin-slides' })}
+                        className="w-full px-4 py-2.5 text-left text-xs font-medium text-[#8F1D21] hover:bg-[#FAF7F2] flex items-center gap-2.5 transition-colors cursor-pointer"
+                      >
+                        <Images className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Manage Slides</span>
+                      </button>
                     </>
                   )}
 
@@ -365,6 +375,14 @@ export function Header({ route, onNavigate, onOpenSignIn }: HeaderProps) {
                   >
                     <MessageSquareQuote className="w-4 h-4" aria-hidden="true" />
                     <span>Manage Reviews</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => go({ page: 'admin-slides' })}
+                    className="w-full text-left py-1.5 text-sm text-[#8F1D21] flex items-center gap-2 cursor-pointer"
+                  >
+                    <Images className="w-4 h-4" aria-hidden="true" />
+                    <span>Manage Slides</span>
                   </button>
                 </>
               )}

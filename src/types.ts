@@ -39,6 +39,11 @@ export const FIELD_LIMITS = {
   reviewBody: 1200,
   reviewDateLabel: 40,
   reviewUrl: 500,
+  slideTitle: 80,
+  slideEyebrow: 40,
+  slideSubtitle: 160,
+  slideCtaLabel: 40,
+  slideCtaHref: 200,
   maxItems: 20,
 } as const;
 
@@ -189,6 +194,21 @@ export interface Review {
   updatedAt?: { seconds: number; nanoseconds: number } | null;
 }
 
+export interface Slide {
+  id: string;
+  title: string;
+  eyebrow?: string;
+  subtitle?: string;
+  imageUrl: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+  sortOrder: number;
+  active: boolean;
+  source?: 'starter' | 'firestore';
+  createdAt?: { seconds: number; nanoseconds: number } | null;
+  updatedAt?: { seconds: number; nanoseconds: number } | null;
+}
+
 export type AppRoute =
   | { page: 'home' }
   | { page: 'shop'; category?: ProductCategory }
@@ -199,5 +219,6 @@ export type AppRoute =
   | { page: 'orders'; orderId?: string; tab?: 'my-orders' | 'studio' | 'inquiries' }
   | { page: 'admin-products' }
   | { page: 'admin-reviews' }
+  | { page: 'admin-slides' }
   | { page: 'delivery-policy' }
   | { page: 'terms' };

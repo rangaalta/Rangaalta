@@ -27,6 +27,11 @@ import {
   UploadsStatus,
   uploadProductImage,
 } from '../firebase/products';
+import {
+  resetFeaturedProductIdsAdmin,
+  resolveFeaturedProducts,
+  saveFeaturedProductIdsAdmin,
+} from '../firebase/storeSettings';
 import { AppRoute, Product, ProductCategory, ProductVariant } from '../types';
 import { BrandImage } from './BrandImage';
 
@@ -106,7 +111,7 @@ function productToDraft(product: Product): DraftForm {
 
 export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
   const { user, authReady, isAdmin, signInWithGoogle, signingIn } = useAuth();
-  const { refreshCatalog } = useCatalog();
+  const { products: liveCatalogProducts, featuredProductIds, refreshCatalog } = useCatalog();
 
   const [firestoreItems, setFirestoreItems] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
@@ -119,6 +124,8 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [savingFeatured, setSavingFeatured] = useState(false);
+  const [featuredDraft, setFeaturedDraft] = useState<string[]>([]);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [uploadsStatus, setUploadsStatus] = useState<UploadsStatus | null>(null);
@@ -157,6 +164,92 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
     }
     return Array.from(map.values());
   }, [firestoreItems]);
+
+  const publishedChoices = useMemo(() => {
+    const fromMerged = mergedList.filter((p) => p.published !== false);
+    return fromMerged.length > 0 ? fromMerged : liveCatalogProducts;
+  }, [mergedList, liveCatalogProducts]);
+
+  const currentFeaturedOrder = useMemo(
+    () => resolveFeaturedProducts(publishedChoices, featuredProductIds, 3),
+    [publishedChoices, featuredProductIds]
+  );
+
+  const featuredRankById = useMemo(() => {
+    const map = new Map<string, number>();
+    currentFeaturedOrder.forEach((item, index) => {
+      map.set(item.id, index + 1);
+    });
+    return map;
+  }, [currentFeaturedOrder]);
+
+  useEffect(() => {
+    const nextIds = currentFeaturedOrder.map((p) => p.id);
+    setFeaturedDraft((prev) => {
+      if (prev.length === nextIds.length && prev.every((id, idx) => id === nextIds[idx])) {
+        return prev;
+      }
+      return nextIds;
+    });
+  }, [currentFeaturedOrder]);
+
+  const featuredDirty = useMemo(() => {
+    const savedIds = currentFeaturedOrder.map((p) => p.id);
+    return (
+      featuredDraft.length !== savedIds.length ||
+      featuredDraft.some((id, idx) => id !== savedIds[idx])
+    );
+  }, [featuredDraft, currentFeaturedOrder]);
+
+  const handleFeaturedSlotChange = (slotIdx: number, productId: string) => {
+    setFeaturedDraft((prev) => {
+      const next = [...prev];
+      next[slotIdx] = productId;
+      return next;
+    });
+  };
+
+  const handleSaveFeatured = async () => {
+    const picked = featuredDraft.filter(Boolean);
+    if (picked.length === 0) return;
+    setSavingFeatured(true);
+    setFeedback(null);
+    try {
+      await saveFeaturedProductIdsAdmin(picked);
+      await refreshCatalog();
+      setFeedback({
+        ok: true,
+        text: 'Updated your homepage Most-loved wedding pieces trio.',
+      });
+    } catch (err) {
+      setFeedback({
+        ok: false,
+        text: formatAdminError(err, 'Could not save featured pieces.'),
+      });
+    } finally {
+      setSavingFeatured(false);
+    }
+  };
+
+  const handleResetFeatured = async () => {
+    setSavingFeatured(true);
+    setFeedback(null);
+    try {
+      await resetFeaturedProductIdsAdmin();
+      await refreshCatalog();
+      setFeedback({
+        ok: true,
+        text: 'Reset Most-loved wedding pieces back to the default catalog order.',
+      });
+    } catch (err) {
+      setFeedback({
+        ok: false,
+        text: formatAdminError(err, 'Could not reset featured pieces.'),
+      });
+    } finally {
+      setSavingFeatured(false);
+    }
+  };
 
   const refreshUploadsHealth = useCallback(async () => {
     if (!isAdmin) return;
@@ -546,7 +639,7 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E6DDD0] pb-6">
         <div className="space-y-1">
-          <div className="flex items-center gap-3 text-xs text-[#66594F]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#66594F]">
             <button
               type="button"
               onClick={() => onNavigate({ page: 'orders', tab: 'studio' })}
@@ -562,6 +655,14 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
               className="hover:text-[#8F1D21] cursor-pointer"
             >
               Manage Reviews
+            </button>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => onNavigate({ page: 'admin-slides' })}
+              className="hover:text-[#8F1D21] cursor-pointer"
+            >
+              Manage Slides
             </button>
           </div>
           <h1 className="font-display text-4xl font-semibold text-[#1F1916]">
@@ -708,6 +809,99 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
             </div>
           )}
 
+          {/* Homepage Featured Pieces 3-slot selector */}
+          <section className="bg-white border border-[#E6DDD0] p-5 sm:p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#E6DDD0] pb-4">
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-[#8F1D21]">Homepage Curation</p>
+                <h2 className="font-display text-2xl font-semibold text-[#1F1916]">
+                  Most-loved wedding pieces (3 Slots)
+                </h2>
+                <p className="text-xs text-[#66594F]">
+                  Choose which 3 published pieces appear side by side on your homepage and in what
+                  order.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {featuredProductIds.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={savingFeatured}
+                    onClick={() => void handleResetFeatured()}
+                    className="px-3.5 py-2 text-xs font-medium border border-[#E6DDD0] bg-[#FAF7F2] text-[#66594F] hover:text-[#1F1916] hover:border-[#8F1D21] disabled:opacity-50 rounded-sm whitespace-nowrap cursor-pointer"
+                  >
+                    Reset to Default
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={savingFeatured || (!featuredDirty && featuredProductIds.length > 0)}
+                  onClick={() => void handleSaveFeatured()}
+                  className="px-4 py-2 text-xs font-medium bg-[#8F1D21] text-white hover:bg-[#6E1216] disabled:opacity-50 rounded-sm whitespace-nowrap cursor-pointer"
+                >
+                  {savingFeatured ? 'Saving…' : 'Save Featured Pieces'}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {[0, 1, 2].map((slotIdx) => {
+                const selectedId = featuredDraft[slotIdx] || '';
+                const selectedProduct = publishedChoices.find((p) => p.id === selectedId);
+                const takenByOthers = new Set(
+                  featuredDraft.filter((id, idx) => idx !== slotIdx && Boolean(id))
+                );
+
+                return (
+                  <div
+                    key={slotIdx}
+                    className="bg-[#FAF7F2] border border-[#E6DDD0] p-4 space-y-3 flex flex-col justify-between"
+                  >
+                    <div className="flex items-center gap-3">
+                      <BrandImage
+                        src={selectedProduct?.images[0] || '/assets/brand/sindur_pearl_gachkouto.jpg'}
+                        alt={selectedProduct?.name || `Featured slot ${slotIdx + 1}`}
+                        className="w-12 h-14 object-cover bg-[#F4EFE6] border border-[#E6DDD0] shrink-0"
+                        fallbackTitle={`Slot ${slotIdx + 1}`}
+                      />
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-medium text-[#8F1D21]">
+                          Slot {slotIdx + 1}
+                        </p>
+                        <p className="text-sm font-medium text-[#1F1916] truncate">
+                          {selectedProduct?.name || 'Choose a piece'}
+                        </p>
+                        {selectedProduct && (
+                          <p className="text-xs text-[#66594F] tabular-nums">
+                            {formatINR(selectedProduct.basePrice)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <select
+                      aria-label={`Select product for homepage slot ${slotIdx + 1}`}
+                      value={selectedId}
+                      onChange={(e) => handleFeaturedSlotChange(slotIdx, e.target.value)}
+                      className="w-full px-3 py-2 text-base sm:text-xs border border-[#E6DDD0] bg-white text-[#1F1916] rounded-sm focus:border-[#8F1D21]"
+                    >
+                      {publishedChoices.map((choice) => (
+                        <option
+                          key={choice.id}
+                          value={choice.id}
+                          disabled={takenByOthers.has(choice.id)}
+                        >
+                          {choice.name} ({formatINR(choice.basePrice)})
+                          {takenByOthers.has(choice.id) ? ' — selected' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
           {/* Inventory grid */}
           <div className="bg-white border border-[#E6DDD0] overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -741,6 +935,14 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
                           <p className="text-[11px] text-[#66594F] mt-0.5 tabular-nums">
                             {product.variants.length} finish(es) · {product.images.length} photo(s)
                             {product.source === 'starter' ? ' · Starter' : ''}
+                            {featuredRankById.has(product.id) ? (
+                              <>
+                                {' · '}
+                                <span className="text-[#8F1D21] font-medium">
+                                  Featured #{featuredRankById.get(product.id)}
+                                </span>
+                              </>
+                            ) : null}
                           </p>
                           {missingCount > 0 && (
                             <p className="text-[11px] text-[#8F1D21] font-medium mt-0.5">

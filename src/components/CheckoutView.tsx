@@ -215,8 +215,8 @@ export function CheckoutView({ onNavigate }: CheckoutViewProps) {
       .join(', ')}\nDeliver to: ${confirmedOrder.customerName}, ${confirmedOrder.city} (${confirmedOrder.pinCode})`;
 
     return (
-      <main className="max-w-3xl mx-auto px-6 py-14">
-        <div className="bg-white border border-[#E6DDD0] p-8 sm:p-10 space-y-6">
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <div className="bg-white border border-[#E6DDD0] p-5 sm:p-10 space-y-5 sm:space-y-6">
           <div className="flex items-start gap-4 border-b border-[#E6DDD0] pb-6">
             <CheckCircle2 className="w-8 h-8 text-[#2D6A4F] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
@@ -350,28 +350,28 @@ export function CheckoutView({ onNavigate }: CheckoutViewProps) {
   }
 
   return (
-    <main className="max-w-6xl mx-auto px-6 py-10">
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-7 sm:py-10">
       <button
         type="button"
         onClick={() => onNavigate({ page: 'shop' })}
-        className="inline-flex items-center gap-2 text-xs font-medium text-[#66594F] hover:text-[#1F1916] mb-6 cursor-pointer"
+        className="inline-flex items-center gap-2 text-xs font-medium text-[#66594F] hover:text-[#1F1916] mb-5 sm:mb-6 cursor-pointer"
       >
         <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
         Back to Shop
       </button>
 
-      <div className="mb-8">
-        <h1 className="font-display text-4xl font-semibold text-[#1F1916]">Checkout</h1>
-        <p className="text-sm text-[#66594F] mt-1">
+      <div className="mb-6 sm:mb-8">
+        <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#1F1916]">Checkout</h1>
+        <p className="text-xs sm:text-sm text-[#66594F] mt-1">
           Orders are hand-painted in Nabadwip and shipped insured across India.
         </p>
       </div>
 
-      <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
         {/* Left: Shipping & Payment */}
-        <div className="lg:col-span-7 space-y-8">
+        <div className="lg:col-span-7 space-y-6 sm:space-y-8">
           {/* Contact & Auth notice */}
-          <section className="bg-white border border-[#E6DDD0] p-6 space-y-5">
+          <section className="bg-white border border-[#E6DDD0] p-4 sm:p-6 space-y-4 sm:space-y-5">
             <div className="flex items-center justify-between gap-4 border-b border-[#E6DDD0] pb-3">
               <h2 className="font-display text-2xl font-semibold text-[#1F1916]">
                 1. Delivery Details
@@ -404,7 +404,7 @@ export function CheckoutView({ onNavigate }: CheckoutViewProps) {
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="Bride / Buyer name"
-                  className="w-full px-3.5 py-2.5 text-sm border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21]"
+                  className="w-full px-3.5 py-2.5 border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21] text-base sm:text-sm"
                 />
               </div>
 
@@ -419,7 +419,7 @@ export function CheckoutView({ onNavigate }: CheckoutViewProps) {
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="+91 98XXX XXXXX"
-                  className="w-full px-3.5 py-2.5 text-sm border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21] tabular-nums"
+                  className="w-full px-3.5 py-2.5 border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21] text-base sm:text-sm tabular-nums"
                 />
               </div>
             </div>
@@ -436,7 +436,7 @@ export function CheckoutView({ onNavigate }: CheckoutViewProps) {
                   value={customerEmail}
                   onChange={(e) => setCustomerEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full px-3.5 py-2.5 text-sm border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21]"
+                  className="w-full px-3.5 py-2.5 border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21] text-base sm:text-sm"
                 />
               </div>
               <div>
@@ -447,7 +447,7 @@ export function CheckoutView({ onNavigate }: CheckoutViewProps) {
                   type="date"
                   value={weddingDate}
                   onChange={(e) => setWeddingDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21]"
+                  className="w-full px-3.5 py-2.5 border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21] text-base sm:text-sm"
                 />
               </div>
             </div>
@@ -463,7 +463,7 @@ export function CheckoutView({ onNavigate }: CheckoutViewProps) {
                 value={addressLine}
                 onChange={(e) => setAddressLine(e.target.value)}
                 placeholder="House/Flat no., Street, Para, Nearby landmark"
-                className="w-full px-3.5 py-2.5 text-sm border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21]"
+                className="w-full px-3.5 py-2.5 border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21] text-base sm:text-sm"
               />
             </div>
 
@@ -479,7 +479,7 @@ export function CheckoutView({ onNavigate }: CheckoutViewProps) {
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="e.g. Nabadwip / Kolkata"
-                  className="w-full px-3.5 py-2.5 text-sm border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21]"
+                  className="w-full px-3.5 py-2.5 border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21] text-base sm:text-sm"
                 />
               </div>
 
@@ -490,7 +490,7 @@ export function CheckoutView({ onNavigate }: CheckoutViewProps) {
                 <select
                   value={state}
                   onChange={(e) => setState(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21]"
+                  className="w-full px-3 py-2.5 border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21] text-base sm:text-sm"
                 >
                   {INDIAN_STATES.map((st) => (
                     <option key={st} value={st}>
@@ -512,7 +512,7 @@ export function CheckoutView({ onNavigate }: CheckoutViewProps) {
                   value={pinCode}
                   onChange={(e) => setPinCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="741302"
-                  className="w-full px-3.5 py-2.5 text-sm border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21] tabular-nums"
+                  className="w-full px-3.5 py-2.5 border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21] text-base sm:text-sm tabular-nums"
                 />
               </div>
             </div>
@@ -527,13 +527,13 @@ export function CheckoutView({ onNavigate }: CheckoutViewProps) {
                 value={specialNotes}
                 onChange={(e) => setSpecialNotes(e.target.value)}
                 placeholder="Any colour matching request, gift card message, or delivery timing..."
-                className="w-full px-3.5 py-2.5 text-sm border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21]"
+                className="w-full px-3.5 py-2.5 border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21] text-base sm:text-sm"
               />
             </div>
           </section>
 
           {/* Payment Method */}
-          <section className="bg-white border border-[#E6DDD0] p-6 space-y-4">
+          <section className="bg-white border border-[#E6DDD0] p-4 sm:p-6 space-y-3.5 sm:space-y-4">
             <h2 className="font-display text-2xl font-semibold text-[#1F1916] border-b border-[#E6DDD0] pb-3">
               2. Payment Method
             </h2>
@@ -647,7 +647,7 @@ export function CheckoutView({ onNavigate }: CheckoutViewProps) {
                           value={upiReference}
                           onChange={(e) => setUpiReference(e.target.value)}
                           placeholder="Enter 12-digit UTR / Ref ID (optional, can add later)"
-                          className="w-full px-3 py-2 text-xs border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21] tabular-nums"
+                          className="w-full px-3 py-2 text-base sm:text-xs border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21] tabular-nums"
                         />
                       </div>
                     )}
@@ -685,7 +685,7 @@ export function CheckoutView({ onNavigate }: CheckoutViewProps) {
         </div>
 
         {/* Right: Sticky Order Summary */}
-        <aside className="lg:col-span-5 lg:sticky lg:top-24 bg-white border border-[#E6DDD0] p-6 space-y-5">
+        <aside className="lg:col-span-5 lg:sticky lg:top-24 bg-white border border-[#E6DDD0] p-4 sm:p-6 space-y-4 sm:space-y-5">
           <h2 className="font-display text-2xl font-semibold text-[#1F1916] border-b border-[#E6DDD0] pb-3">
             Order Summary
           </h2>
@@ -727,7 +727,7 @@ export function CheckoutView({ onNavigate }: CheckoutViewProps) {
                 value={promoInput}
                 onChange={(e) => setPromoInput(e.target.value)}
                 placeholder="Promo code (BIYE10)"
-                className="flex-1 min-w-0 px-3 py-2 text-xs border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm"
+                className="flex-1 min-w-0 px-3 py-2 text-base sm:text-xs border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm"
               />
               {promoCode ? (
                 <button

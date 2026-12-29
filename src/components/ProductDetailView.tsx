@@ -106,19 +106,19 @@ export function ProductDetailView({
   };
 
   return (
-    <main className="max-w-6xl mx-auto px-6 py-10">
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-28 md:pb-10 sm:py-10">
       <button
         type="button"
         onClick={() => onNavigate({ page: 'shop' })}
-        className="inline-flex items-center gap-2 text-xs font-medium text-[#66594F] hover:text-[#1F1916] mb-8 cursor-pointer"
+        className="inline-flex items-center gap-2 text-xs font-medium text-[#66594F] hover:text-[#1F1916] mb-5 sm:mb-8 cursor-pointer"
       >
         <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
         Back to Shop
       </button>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
         {/* Left gallery */}
-        <div className="lg:col-span-7 space-y-4">
+        <div className="lg:col-span-7 space-y-3 sm:space-y-4">
           <div className="aspect-[4/5] w-full bg-[#F4EFE6] border border-[#E6DDD0] overflow-hidden">
             <BrandImage
               src={product.images[activeImage] || product.images[0]}
@@ -129,13 +129,13 @@ export function ProductDetailView({
           </div>
 
           {product.images.length > 1 && (
-            <div className="grid grid-cols-4 gap-3">
+            <div className="flex gap-2.5 overflow-x-auto no-scrollbar sm:grid sm:grid-cols-4 sm:gap-3">
               {product.images.map((img, idx) => (
                 <button
                   key={`${img}-${idx}`}
                   type="button"
                   onClick={() => setActiveImage(idx)}
-                  className={`aspect-square overflow-hidden bg-[#F4EFE6] border transition-colors cursor-pointer ${
+                  className={`w-20 h-20 sm:w-auto sm:h-auto sm:aspect-square shrink-0 overflow-hidden bg-[#F4EFE6] border transition-colors cursor-pointer ${
                     activeImage === idx
                       ? 'border-[#8F1D21]'
                       : 'border-[#E6DDD0] hover:border-[#C7B8A5]'
@@ -245,7 +245,7 @@ export function ProductDetailView({
                 value={inscription}
                 onChange={(e) => setInscription(e.target.value)}
                 placeholder="e.g. শুভ পরিণয় · Ananya & Sourav"
-                className="w-full px-3.5 py-2.5 text-sm border border-[#E6DDD0] bg-white rounded-sm focus:border-[#8F1D21]"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm border border-[#E6DDD0] bg-white rounded-sm focus:border-[#8F1D21]"
               />
               <p className="text-[11px] text-[#66594F]">
                 Hand-lettered by our artist before varnishing. Leave blank for standard floral motif.
@@ -361,11 +361,11 @@ export function ProductDetailView({
       />
 
       {/* Related pieces */}
-      <section className="mt-20 pt-14 border-t border-[#E6DDD0]">
-        <h2 className="font-display text-3xl font-semibold text-[#1F1916] mb-8">
+      <section className="mt-14 sm:mt-20 pt-10 sm:pt-14 border-t border-[#E6DDD0]">
+        <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#1F1916] mb-6 sm:mb-8">
           Pair With Your Wedding Set
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-8">
           {related.map((item) => (
             <button
               key={item.id}
@@ -381,14 +381,16 @@ export function ProductDetailView({
                   fallbackTitle={item.name}
                 />
               </div>
-              <div className="p-4 flex items-baseline justify-between gap-2">
+              <div className="p-3 sm:p-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-2">
                 <div className="min-w-0">
-                  <p className="font-display text-xl font-semibold text-[#1F1916] truncate">
+                  <p className="font-display text-base sm:text-xl font-semibold text-[#1F1916] truncate">
                     {item.name}
                   </p>
-                  <p className="text-xs text-[#66594F]">{item.categoryLabel}</p>
+                  <p className="text-[11px] sm:text-xs text-[#66594F] truncate">
+                    {item.categoryLabel}
+                  </p>
                 </div>
-                <span className="text-sm font-semibold text-[#1F1916] tabular-nums shrink-0">
+                <span className="text-xs sm:text-sm font-semibold text-[#1F1916] tabular-nums shrink-0">
                   {formatINR(item.basePrice)}
                 </span>
               </div>
@@ -396,6 +398,33 @@ export function ProductDetailView({
           ))}
         </div>
       </section>
+
+      {/* Sticky mobile Add-to-Bag bar */}
+      <div className="md:hidden fixed inset-x-0 bottom-0 z-30 bg-[#FAF7F2]/95 backdrop-blur-sm border-t border-[#E6DDD0] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3 no-print">
+        <div className="min-w-0">
+          <p className="text-[11px] text-[#66594F] truncate">{variant.label}</p>
+          <p className="text-base font-semibold text-[#1F1916] tabular-nums leading-tight">
+            {formatINR(lineTotal)}
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={!product.inStock}
+          onClick={() => handleAdd(false)}
+          className="h-11 px-6 inline-flex items-center justify-center gap-1.5 text-sm font-medium bg-[#8F1D21] text-white hover:bg-[#6E1216] disabled:bg-[#E6DDD0] disabled:text-[#66594F] disabled:cursor-not-allowed transition-colors rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          {!product.inStock ? (
+            'Out of Stock'
+          ) : justAdded ? (
+            <>
+              <Check className="w-4 h-4" />
+              Added
+            </>
+          ) : (
+            'Add to Bag'
+          )}
+        </button>
+      </div>
     </main>
   );
 }

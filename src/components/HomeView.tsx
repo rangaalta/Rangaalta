@@ -11,6 +11,7 @@ import {
 } from '../firebase/reviews';
 import { AppRoute, Product, Review } from '../types';
 import { BrandImage } from './BrandImage';
+import { HeroSlideshow } from './HeroSlideshow';
 import { StarDisplay } from './StarRating';
 
 interface HomeViewProps {
@@ -19,7 +20,7 @@ interface HomeViewProps {
 
 export function HomeView({ onNavigate }: HomeViewProps) {
   const { addItem, openDrawer } = useCart();
-  const { products } = useCatalog();
+  const { products, featuredProducts } = useCatalog();
   const [addedSlug, setAddedSlug] = useState<string | null>(null);
   const [recentReviews, setRecentReviews] = useState<Review[]>([]);
 
@@ -33,8 +34,6 @@ export function HomeView({ onNavigate }: HomeViewProps) {
       active = false;
     };
   }, []);
-
-  const featuredProducts = products.slice(0, 3);
 
   const handleQuickAdd = (product: Product) => {
     addItem({
@@ -50,108 +49,51 @@ export function HomeView({ onNavigate }: HomeViewProps) {
 
   return (
     <main>
-      {/* Section 1: Editorial Hero Split */}
-      <section className="max-w-6xl mx-auto px-6 pt-10 pb-16 lg:pt-14 lg:pb-24">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
-          <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
-            <div className="flex items-center gap-3 text-sm">
-              <span className="font-bengali text-[#8F1D21] font-semibold">
-                {BRAND_INFO.bengaliName}
-              </span>
-              <span aria-hidden="true" className="text-[#C7B8A5]">·</span>
-              <span className="text-[#66594F]">{BRAND_INFO.shortLocation}</span>
-            </div>
+      {/* Full-width homepage slideshow right below the sticky top bar */}
+      <HeroSlideshow onNavigate={onNavigate} />
 
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.75rem] font-semibold leading-[1.06] tracking-tight text-[#1F1916] text-balance">
-              Hand-painted Gachkouto for Bengali weddings.
-            </h1>
-
-            <p className="text-base text-[#66594F] leading-relaxed max-w-lg">
-              <span className="font-bengali text-[#8F1D21]">{BRAND_INFO.tagline}.</span>{' '}
-              Seasoned wood vessels finished in auspicious alta crimson, turmeric ochre, and
-              ivory pearls — painted by hand for Shubho Drishti, Sindoor Daan, and Tatta gifting.
-            </p>
-
-            <div className="pt-2 flex flex-wrap items-center gap-5">
-              <button
-                type="button"
-                onClick={() => onNavigate({ page: 'shop' })}
-                className="inline-flex items-center gap-2 px-7 py-3.5 text-sm font-medium bg-[#8F1D21] text-white hover:bg-[#6E1216] transition-colors rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Shop Collection
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate({ page: 'craft' })}
-                className="text-sm font-medium text-[#1F1916] underline underline-offset-8 decoration-[#C7B8A5] hover:decoration-[#8F1D21] hover:text-[#8F1D21] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Explore Our Craft
-              </button>
-            </div>
+      {/* Section 1: Centered Editorial Hero Intro (below slideshow) */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-12 sm:pt-12 sm:pb-16 lg:pt-16 lg:pb-20">
+        <div className="max-w-3xl mx-auto text-center flex flex-col items-center space-y-5 sm:space-y-6">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm">
+            <span className="font-bengali text-[#8F1D21] font-semibold">
+              {BRAND_INFO.bengaliName}
+            </span>
+            <span aria-hidden="true" className="text-[#C7B8A5]">·</span>
+            <span className="text-[#66594F]">{BRAND_INFO.shortLocation}</span>
           </div>
 
-          <div className="lg:col-span-6 relative grid grid-cols-12 gap-4 items-stretch min-h-[380px]">
+          <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold leading-[1.08] tracking-tight text-[#1F1916] text-balance">
+            Hand-painted Gachkouto for Bengali weddings.
+          </h1>
+
+          <p className="text-base text-[#66594F] leading-relaxed max-w-2xl">
+            <span className="font-bengali text-[#8F1D21]">{BRAND_INFO.tagline}.</span>{' '}
+            Seasoned wood vessels finished in auspicious alta crimson, turmeric ochre, and
+            ivory pearls — painted by hand for Shubho Drishti, Sindoor Daan, and Tatta gifting.
+          </p>
+
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-5">
             <button
               type="button"
-              onClick={() =>
-                onNavigate({ page: 'product', slug: 'sindur-pearl-gachkouto' })
-              }
-              className="col-span-7 relative overflow-hidden bg-[#F4EFE6] border border-[#E6DDD0] group cursor-pointer text-left"
+              onClick={() => onNavigate({ page: 'shop' })}
+              className="inline-flex items-center gap-2 px-7 py-3.5 text-sm font-medium bg-[#8F1D21] text-white hover:bg-[#6E1216] transition-colors rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <BrandImage
-                src="/assets/brand/sindur_pearl_gachkouto.jpg"
-                alt="Sindur Pearl Gachkouto hand-painted in crimson with white pearls"
-                className="w-full h-full object-cover object-center min-h-[360px] group-hover:scale-[1.03] transition-transform duration-500"
-                fallbackTitle="Sindur Pearl Gachkouto"
-              />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1F1916]/80 via-[#1F1916]/35 to-transparent p-5">
-                <p className="text-xs text-[#F4EFE6]/85">Signature Piece</p>
-                <div className="flex items-baseline justify-between gap-2 text-white">
-                  <p className="font-display text-xl font-medium">Sindur Pearl Gachkouto</p>
-                  <span className="text-sm tabular-nums">{formatINR(350)}</span>
-                </div>
-              </div>
+              Shop Collection
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
-
-            <div className="col-span-5 flex flex-col gap-4">
-              <button
-                type="button"
-                onClick={() =>
-                  onNavigate({ page: 'product', slug: 'halud-alta-gachkouto' })
-                }
-                className="flex-1 relative overflow-hidden bg-[#F4EFE6] border border-[#E6DDD0] group cursor-pointer text-left"
-              >
-                <BrandImage
-                  src="/assets/brand/halud_gachkouto_1.jpg"
-                  alt="Halud Alta Classic Gachkouto in turmeric yellow and maroon"
-                  className="w-full h-full object-cover object-center min-h-[210px] group-hover:scale-[1.03] transition-transform duration-500"
-                  fallbackTitle="Halud Alta Gachkouto"
-                />
-              </button>
-
-              <div className="bg-white border border-[#E6DDD0] p-4 flex items-center gap-3.5">
-                <BrandImage
-                  src="/assets/brand/logo_round.png"
-                  alt="Ranga Alta official crest"
-                  className="w-14 h-14 rounded-full object-cover shrink-0 border border-[#E6DDD0]"
-                  fallbackTitle="Ranga Alta"
-                />
-                <div className="min-w-0">
-                  <p className="font-bengali text-sm font-semibold text-[#8F1D21] truncate">
-                    {BRAND_INFO.bengaliName}
-                  </p>
-                  <p className="text-xs text-[#66594F] leading-snug">
-                    Handcrafted by {BRAND_INFO.managerName}
-                  </p>
-                </div>
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate({ page: 'craft' })}
+              className="text-sm font-medium text-[#1F1916] underline underline-offset-8 decoration-[#C7B8A5] hover:decoration-[#8F1D21] hover:text-[#8F1D21] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Explore Our Craft
+            </button>
           </div>
         </div>
 
-        {/* Full-width quiet studio metrics row below the hero split */}
-        <div className="mt-14 pt-8 border-t border-[#E6DDD0] grid grid-cols-2 lg:grid-cols-4 gap-6 text-sm">
+        {/* Full-width centered studio highlights row below the hero intro */}
+        <div className="mt-10 sm:mt-12 pt-7 sm:pt-8 border-t border-[#E6DDD0] grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 text-center text-sm">
           <div>
             <p className="font-display text-2xl font-semibold text-[#1F1916] tabular-nums">
               ₹320 – ₹640

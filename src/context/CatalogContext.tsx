@@ -9,10 +9,13 @@ import {
 } from 'react';
 import { CATALOG } from '../data/catalog';
 import { fetchPublishedProducts } from '../firebase/products';
+import { fetchFeaturedProductIds, resolveFeaturedProducts } from '../firebase/storeSettings';
 import { Product } from '../types';
 
 interface CatalogContextValue {
   products: Product[];
+  featuredProductIds: string[];
+  featuredProducts: Product[];
   loading: boolean;
   refreshCatalog: () => Promise<void>;
   findBySlug: (slug: string) => Product | undefined;
@@ -28,13 +31,18 @@ const STARTER_PRODUCTS: Product[] = CATALOG.map((item) => ({
 
 export function CatalogProvider({ children }: { children: ReactNode }) {
   const [liveProducts, setLiveProducts] = useState<Product[]>([]);
+  const [featuredProductIds, setFeaturedProductIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   const refreshCatalog = useCallback(async () => {
     setLoading(true);
     try {
-      const remote = await fetchPublishedProducts();
+      const [remote, featuredIds] = await Promise.all([
+        fetchPublishedProducts(),
+        fetchFeaturedProductIds(),
+      ]);
       setLiveProducts(remote);
+      setFeaturedProductIds(featuredIds);
     } finally {
       setLoading(false);
     }
@@ -57,13 +65,27 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     return Array.from(byId.values()).filter((p) => p.published !== false);
   }, [liveProducts]);
 
+  const featuredProducts = useMemo(
+    () => resolveFeaturedProducts(products, featuredProductIds, 3),
+    [products, featuredProductIds]
+  );
+
   const findBySlug = useCallback(
     (slug: string) => products.find((p) => p.slug === slug),
     [products]
   );
 
   return (
-    <CatalogContext.Provider value={{ products, loading, refreshCatalog, findBySlug }}>
+    <CatalogContext.Provider
+      value={{
+        products,
+        featuredProductIds,
+        featuredProducts,
+        loading,
+        refreshCatalog,
+        findBySlug,
+      }}
+    >
       {children}
     </CatalogContext.Provider>
   );

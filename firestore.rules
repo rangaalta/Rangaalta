@@ -209,6 +209,38 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidSlide(data) {
+      return data.keys().hasAll(['title', 'imageUrl', 'sortOrder', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'title', 'eyebrow', 'subtitle', 'imageUrl',
+          'ctaLabel', 'ctaHref', 'sortOrder', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+        isOptionalString(data, 'eyebrow', 40) &&
+        isOptionalString(data, 'subtitle', 160) &&
+        data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 500 &&
+        isOptionalString(data, 'ctaLabel', 40) &&
+        isOptionalString(data, 'ctaHref', 200) &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHomeSettings(data) {
+      return data.keys().hasAll(['featuredProductIds', 'updatedAt']) &&
+        data.keys().hasOnly(['featuredProductIds', 'updatedAt']) &&
+        data.featuredProductIds is list &&
+        data.featuredProductIds.size() <= 3 &&
+        (data.featuredProductIds.size() == 0 || (
+          data.featuredProductIds[0] is string &&
+          data.featuredProductIds[0].size() >= 1 &&
+          data.featuredProductIds[0].size() <= 128 &&
+          data.featuredProductIds[0].matches('^[a-zA-Z0-9_\\-]+$')
+        )) &&
+        data.updatedAt is timestamp;
+    }
+
     // 4. Collection Rules
     match /admins/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -370,6 +402,29 @@ service cloud.firestore {
           'photoUrl', 'reviewDateLabel', 'status', 'updatedAt'
         ]);
       allow delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    match /slides/{slideId} {
+      allow get: if isValidId(slideId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+      allow create: if isValidId(slideId) && isAdmin() &&
+        isValidSlide(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(slideId) && isAdmin() &&
+        isValidSlide(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(slideId) && isAdmin();
+    }
+
+    match /storeSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'home';
+      allow list: if false;
+      allow create, update: if isValidId(settingId) && settingId == 'home' && isAdmin() &&
+        isValidHomeSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(settingId) && settingId == 'home' && isAdmin();
     }
   }
 }

@@ -49,7 +49,7 @@ export function CartDrawer({ onCheckout, onSelectProduct }: CartDrawerProps) {
       />
 
       <aside className="relative w-full max-w-md bg-[#FAF7F2] h-full flex flex-col border-l border-[#E6DDD0]">
-        <div className="px-6 py-5 border-b border-[#E6DDD0] flex items-center justify-between">
+        <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-[#E6DDD0] flex items-center justify-between">
           <div>
             <h2 className="font-display text-2xl font-semibold text-[#1F1916]">Your Bag</h2>
             <p className="text-xs text-[#66594F] tabular-nums">
@@ -67,7 +67,7 @@ export function CartDrawer({ onCheckout, onSelectProduct }: CartDrawerProps) {
         </div>
 
         {/* Free shipping indicator */}
-        <div className="px-6 py-3 bg-[#F4EFE6] border-b border-[#E6DDD0]">
+        <div className="px-4 sm:px-6 py-3 bg-[#F4EFE6] border-b border-[#E6DDD0]">
           <p className="text-xs text-[#1F1916] mb-1.5 tabular-nums">
             {remainingForFree === 0
               ? 'You unlocked free pan-India shipping.'
@@ -81,7 +81,7 @@ export function CartDrawer({ onCheckout, onSelectProduct }: CartDrawerProps) {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5">
           {items.length === 0 ? (
             <div className="py-16 text-center space-y-3">
               <p className="font-bengali text-lg text-[#8F1D21]">রাঙা আলতা</p>
@@ -102,14 +102,14 @@ export function CartDrawer({ onCheckout, onSelectProduct }: CartDrawerProps) {
               {items.map((item) => {
                 const lineUnit = item.unitPrice + (item.giftWrap ? BRAND_INFO.giftWrapFee : 0);
                 return (
-                  <li key={item.cartKey} className="py-4 flex gap-4">
+                  <li key={item.cartKey} className="py-3.5 sm:py-4 flex gap-3 sm:gap-4">
                     <button
                       type="button"
                       onClick={() => {
                         closeDrawer();
                         onSelectProduct(item.slug);
                       }}
-                      className="w-20 h-24 bg-[#F4EFE6] shrink-0 overflow-hidden cursor-pointer"
+                      className="w-16 h-20 sm:w-20 sm:h-24 bg-[#F4EFE6] shrink-0 overflow-hidden cursor-pointer"
                     >
                       <BrandImage
                         src={item.image}
@@ -134,7 +134,7 @@ export function CartDrawer({ onCheckout, onSelectProduct }: CartDrawerProps) {
                         <button
                           type="button"
                           onClick={() => removeItem(item.cartKey)}
-                          className="text-[#66594F] hover:text-[#8F1D21] p-1 cursor-pointer"
+                          className="text-[#66594F] hover:text-[#8F1D21] p-2 -mr-1.5 -mt-1 cursor-pointer"
                           aria-label={`Remove ${item.name}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -158,10 +158,10 @@ export function CartDrawer({ onCheckout, onSelectProduct }: CartDrawerProps) {
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.cartKey, item.quantity - 1)}
-                            className="w-8 h-8 inline-flex items-center justify-center text-[#1F1916] hover:bg-[#F4EFE6] cursor-pointer"
+                            className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center text-[#1F1916] hover:bg-[#F4EFE6] cursor-pointer"
                             aria-label="Decrease quantity"
                           >
-                            <Minus className="w-3 h-3" />
+                            <Minus className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                           </button>
                           <span className="w-8 text-center text-xs font-medium tabular-nums">
                             {item.quantity}
@@ -169,10 +169,10 @@ export function CartDrawer({ onCheckout, onSelectProduct }: CartDrawerProps) {
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.cartKey, item.quantity + 1)}
-                            className="w-8 h-8 inline-flex items-center justify-center text-[#1F1916] hover:bg-[#F4EFE6] cursor-pointer"
+                            className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center text-[#1F1916] hover:bg-[#F4EFE6] cursor-pointer"
                             aria-label="Increase quantity"
                           >
-                            <Plus className="w-3 h-3" />
+                            <Plus className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                           </button>
                         </div>
 
@@ -189,14 +189,14 @@ export function CartDrawer({ onCheckout, onSelectProduct }: CartDrawerProps) {
         </div>
 
         {items.length > 0 && (
-          <div className="border-t border-[#E6DDD0] bg-white px-6 py-5 space-y-4">
+          <div className="border-t border-[#E6DDD0] bg-white px-4 sm:px-6 pt-4 sm:pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3.5 sm:space-y-4">
             <form onSubmit={handleApplyPromo} className="flex gap-2">
               <input
                 type="text"
                 value={codeInput}
                 onChange={(e) => setCodeInput(e.target.value)}
                 placeholder="Promo code (BIYE10)"
-                className="flex-1 min-w-0 px-3 py-2 text-xs border border-[#E6DDD0] bg-[#FAF7F2] text-[#1F1916] focus:border-[#8F1D21] rounded-sm"
+                className="flex-1 min-w-0 px-3 py-2 text-base sm:text-xs border border-[#E6DDD0] bg-[#FAF7F2] text-[#1F1916] focus:border-[#8F1D21] rounded-sm"
               />
               {promoCode ? (
                 <button

@@ -388,6 +388,14 @@ export function AdminReviewsView({ onNavigate }: AdminReviewsViewProps) {
             <span aria-hidden="true">·</span>
             <button
               type="button"
+              onClick={() => onNavigate({ page: 'admin-slides' })}
+              className="hover:text-[#8F1D21] cursor-pointer"
+            >
+              Manage Slides
+            </button>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
               onClick={() => onNavigate({ page: 'orders', tab: 'studio' })}
               className="hover:text-[#8F1D21] cursor-pointer"
             >

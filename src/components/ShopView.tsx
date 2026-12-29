@@ -64,15 +64,15 @@ export function ShopView({ initialCategory = 'all', onNavigate }: ShopViewProps)
   };
 
   return (
-    <main className="max-w-6xl mx-auto px-6 py-12 space-y-10">
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6 sm:space-y-10">
       {/* Page header */}
-      <div className="space-y-3 border-b border-[#E6DDD0] pb-8">
+      <div className="space-y-2.5 sm:space-y-3 border-b border-[#E6DDD0] pb-6 sm:pb-8">
         <p className="text-xs text-[#8F1D21] font-medium">Shop · Handcrafted in Nabadwip</p>
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[#1F1916]">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4">
+          <h1 className="font-display text-3xl sm:text-5xl font-semibold text-[#1F1916]">
             Bridal Gachkouto Collection
           </h1>
-          <p className="text-sm text-[#66594F] max-w-md">
+          <p className="text-xs sm:text-sm text-[#66594F] max-w-md leading-relaxed">
             Each vessel is turned, hand-painted, and sealed to order. Free shipping across India
             on orders above ₹999 — use code <span className="font-semibold text-[#1F1916]">BIYE10</span>.
           </p>
@@ -80,9 +80,9 @@ export function ShopView({ initialCategory = 'all', onNavigate }: ShopViewProps)
       </div>
 
       {/* Filters, Search & Sort */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
         <div
-          className="flex flex-wrap items-center gap-1 p-1 bg-[#F4EFE6] border border-[#E6DDD0] rounded-sm"
+          className="flex items-center gap-1 p-1 bg-[#F4EFE6] border border-[#E6DDD0] rounded-sm overflow-x-auto flex-nowrap no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-1 sm:flex-wrap"
           role="tablist"
           aria-label="Filter collection by category"
         >
@@ -104,8 +104,8 @@ export function ShopView({ initialCategory = 'all', onNavigate }: ShopViewProps)
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 sm:flex-none">
+        <div className="grid grid-cols-12 sm:flex sm:items-center gap-2.5 sm:gap-3">
+          <div className="relative col-span-7 sm:flex-none">
             <Search
               className="w-3.5 h-3.5 text-[#66594F] absolute left-3 top-1/2 -translate-y-1/2"
               aria-hidden="true"
@@ -115,7 +115,7 @@ export function ShopView({ initialCategory = 'all', onNavigate }: ShopViewProps)
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search pieces…"
-              className="pl-8 pr-3 py-2 text-xs border border-[#E6DDD0] bg-white rounded-sm w-full sm:w-48 focus:border-[#8F1D21]"
+              className="pl-8 pr-3 py-2 text-base sm:text-xs border border-[#E6DDD0] bg-white rounded-sm w-full sm:w-48 focus:border-[#8F1D21]"
             />
           </div>
 
@@ -123,11 +123,11 @@ export function ShopView({ initialCategory = 'all', onNavigate }: ShopViewProps)
             aria-label="Sort products"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortMode)}
-            className="px-3 py-2 text-xs border border-[#E6DDD0] bg-white rounded-sm focus:border-[#8F1D21]"
+            className="col-span-5 px-2.5 sm:px-3 py-2 text-base sm:text-xs border border-[#E6DDD0] bg-white rounded-sm focus:border-[#8F1D21]"
           >
-            <option value="featured">Sort: Featured</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
+            <option value="featured">Featured</option>
+            <option value="price-asc">Price: Low</option>
+            <option value="price-desc">Price: High</option>
           </select>
         </div>
       </div>
@@ -158,11 +158,11 @@ export function ShopView({ initialCategory = 'all', onNavigate }: ShopViewProps)
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 lg:gap-8">
           {visibleProducts.map((product) => (
             <article
               key={product.id}
-              className="group flex flex-col bg-white border border-[#E6DDD0] hover:-translate-y-0.5 transition-transform duration-200"
+              className="group flex flex-col bg-white border border-[#E6DDD0] hover:-translate-y-0.5 transition-transform duration-200 min-w-0"
             >
               <button
                 type="button"
@@ -177,38 +177,44 @@ export function ShopView({ initialCategory = 'all', onNavigate }: ShopViewProps)
                 />
               </button>
 
-              <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 text-xs text-[#66594F]">
-                    <span>{product.categoryLabel}</span>
+              <div className="p-3 sm:p-5 flex-1 flex flex-col justify-between gap-3 sm:gap-4 min-w-0">
+                <div className="space-y-1 sm:space-y-1.5 min-w-0">
+                  <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs text-[#66594F]">
+                    <span className="truncate">{product.categoryLabel}</span>
                     {product.badge ? (
-                      <span className="text-[#8F1D21] font-medium">{product.badge}</span>
+                      <span className="hidden sm:inline text-[#8F1D21] font-medium shrink-0">
+                        {product.badge}
+                      </span>
                     ) : null}
                   </div>
                   <button
                     type="button"
                     onClick={() => onNavigate({ page: 'product', slug: product.slug })}
-                    className="block text-left font-display text-2xl font-semibold leading-snug text-[#1F1916] hover:text-[#8F1D21] transition-colors cursor-pointer"
+                    className="block text-left font-display text-base sm:text-2xl font-semibold leading-snug text-[#1F1916] hover:text-[#8F1D21] transition-colors cursor-pointer line-clamp-2"
                   >
                     {product.name}
                   </button>
-                  <p className="font-bengali text-xs text-[#66594F]">{product.bengaliName}</p>
-                  <p className="text-xs text-[#66594F] leading-relaxed pt-1">{product.tagline}</p>
+                  <p className="font-bengali text-[11px] sm:text-xs text-[#66594F] truncate">
+                    {product.bengaliName}
+                  </p>
+                  <p className="hidden sm:block text-xs text-[#66594F] leading-relaxed pt-1">
+                    {product.tagline}
+                  </p>
                 </div>
 
-                <div className="pt-3 border-t border-[#E6DDD0] flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-base font-semibold text-[#1F1916] tabular-nums">
+                <div className="pt-2.5 sm:pt-3 border-t border-[#E6DDD0] flex flex-col items-stretch sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+                  <div className="flex items-baseline justify-between sm:block">
+                    <p className="text-sm sm:text-base font-semibold text-[#1F1916] tabular-nums">
                       {formatINR(product.basePrice)}
                     </p>
-                    <p className="text-[11px] text-[#66594F]">+ shipping</p>
+                    <p className="text-[10px] sm:text-[11px] text-[#66594F]">+ shipping</p>
                   </div>
 
                   <button
                     type="button"
                     disabled={!product.inStock}
                     onClick={() => handleQuickAdd(product)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[#1F1916] text-white hover:bg-[#8F1D21] disabled:bg-[#E6DDD0] disabled:text-[#66594F] disabled:cursor-not-allowed transition-colors rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 text-[11px] sm:text-xs font-medium bg-[#1F1916] text-white hover:bg-[#8F1D21] disabled:bg-[#E6DDD0] disabled:text-[#66594F] disabled:cursor-not-allowed transition-colors rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {!product.inStock ? (
                       'Out of Stock'

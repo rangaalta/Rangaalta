@@ -214,7 +214,7 @@ export function WeddingDeliveryEstimator({ product, subtotal }: WeddingDeliveryE
           min={estimate.todayStr}
           value={ceremonyDate}
           onChange={(e) => setCeremonyDate(e.target.value)}
-          className="w-full px-3 py-2 text-xs border border-[#E6DDD0] bg-white rounded-sm focus:border-[#8F1D21]"
+          className="w-full px-3 py-2 text-base sm:text-xs border border-[#E6DDD0] bg-white rounded-sm focus:border-[#8F1D21]"
         />
 
         {estimate.bufferDays !== null && (
