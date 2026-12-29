@@ -355,9 +355,9 @@ export function AdminSlidesView({ onNavigate }: AdminSlidesViewProps) {
     return (
       <main className="max-w-lg mx-auto px-6 py-24 text-center space-y-5">
         <BrandImage
-          src="/assets/brand/logo_round.png"
-          alt="Ranga Alta crest"
-          className="w-20 h-20 rounded-full mx-auto border border-[#E6DDD0]"
+          src="/assets/aistudio/Ranga_Alta_Bengali_Bridal_Logo_dfa00654.png"
+          alt="Ranga Alta"
+          className="h-20 w-auto object-contain mx-auto"
           fallbackTitle="Ranga Alta"
         />
         <div className="space-y-2">

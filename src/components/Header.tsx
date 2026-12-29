@@ -14,6 +14,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { AppRoute } from '../types';
+import { BrandImage } from './BrandImage';
 
 interface HeaderProps {
   route: AppRoute;
@@ -82,13 +83,19 @@ export function Header({ route, onNavigate, onOpenSignIn }: HeaderProps) {
   return (
     <header className="sticky top-0 z-40 bg-[#FAF7F2]/95 backdrop-blur-sm border-b border-[#E6DDD0]">
       <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
-        {/* Zone 1: Single wordmark */}
+        {/* Zone 1: Brand logo */}
         <button
           type="button"
           onClick={() => go({ page: 'home' })}
-          className="font-display text-2xl font-semibold tracking-tight text-[#1F1916] hover:text-[#8F1D21] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          aria-label="Ranga Alta home"
+          className="inline-flex items-center shrink-0 hover:opacity-90 transition-opacity cursor-pointer"
         >
-          Ranga Alta
+          <BrandImage
+            src="/assets/aistudio/Ranga_Alta_Bengali_Bridal_Logo_dfa00654.png"
+            alt="Ranga Alta"
+            className="h-11 sm:h-12 w-auto object-contain shrink-0"
+            fallbackTitle="Ranga Alta"
+          />
         </button>
 
         {/* Zone 2: 5 clean single-line page links */}

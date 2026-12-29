@@ -80,9 +80,9 @@ export function SignInModal({ open, onClose, onNavigate }: SignInModalProps) {
 
         <div className="flex flex-col items-center text-center space-y-3">
           <BrandImage
-            src="/assets/brand/logo_round.png"
-            alt="Ranga Alta brand crest"
-            className="w-16 h-16 rounded-full object-cover border border-[#E6DDD0]"
+            src="/assets/aistudio/Ranga_Alta_Bengali_Bridal_Logo_dfa00654.png"
+            alt="Ranga Alta"
+            className="h-20 w-auto object-contain"
             fallbackTitle="Ranga Alta"
           />
           <p className="font-bengali text-sm text-[#8F1D21]">

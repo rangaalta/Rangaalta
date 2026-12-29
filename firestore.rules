@@ -290,7 +290,7 @@ service cloud.firestore {
         (
           // Admin full lifecycle update
           (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
-            'status', 'paymentStatus', 'trackingNumber', 'courierName', 'adminNote', 'updatedAt'
+            'status', 'paymentStatus', 'trackingNumber', 'courierName', 'adminNote', 'cancelReason', 'updatedAt'
           ])) ||
           // Customer Action: Cancel while order is still placed
           (existing().userId == request.auth.uid &&

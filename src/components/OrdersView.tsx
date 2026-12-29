@@ -17,6 +17,7 @@ import {
   PAYMENT_STATUS_LABEL,
 } from '../data/catalog';
 import {
+  cancelOrderByAdmin,
   cancelOrderByCustomer,
   fetchAllOrdersAdmin,
   fetchInquiriesAdmin,
@@ -28,6 +29,7 @@ import {
 } from '../firebase/orders';
 import {
   AppRoute,
+  FIELD_LIMITS,
   Inquiry,
   Order,
   OrderStatus,
@@ -100,6 +102,9 @@ export function OrdersView({
   const [adminCourier, setAdminCourier] = useState('');
   const [adminTracking, setAdminTracking] = useState('');
   const [adminNote, setAdminNote] = useState('');
+  const [adminCancelOpen, setAdminCancelOpen] = useState(false);
+  const [adminCancelReason, setAdminCancelReason] = useState('');
+  const [adminMarkRefunded, setAdminMarkRefunded] = useState(false);
 
   useEffect(() => {
     if (initialTab) setTab(initialTab);
@@ -176,6 +181,9 @@ export function OrdersView({
     setAdminCourier(selectedOrder.courierName || '');
     setAdminTracking(selectedOrder.trackingNumber || '');
     setAdminNote(selectedOrder.adminNote || '');
+    setAdminCancelOpen(false);
+    setAdminCancelReason(selectedOrder.cancelReason || '');
+    setAdminMarkRefunded(false);
     setUpiInput(selectedOrder.upiReference || '');
     setActionMessage(null);
 
@@ -258,6 +266,7 @@ export function OrdersView({
     try {
       const changedStatus = adminStatus !== selectedOrder.status;
       const meta = ORDER_STATUS_META[adminStatus];
+      const reasonTrimmed = adminCancelReason.trim();
       await updateOrderAdmin(
         selectedOrder.id,
         {
@@ -266,17 +275,53 @@ export function OrdersView({
           courierName: adminCourier,
           trackingNumber: adminTracking,
           adminNote,
+          ...(adminStatus === 'cancelled'
+            ? { cancelReason: reasonTrimmed || 'Cancelled by studio' }
+            : {}),
         },
         changedStatus
-          ? `${meta.label}${adminTracking ? ` · Tracking: ${adminTracking}` : ''}`
+          ? adminStatus === 'cancelled'
+            ? `Studio cancelled order: ${reasonTrimmed || 'Cancelled by studio'}`
+            : `${meta.label}${adminTracking ? ` · Tracking: ${adminTracking}` : ''}`
           : undefined
       );
+      setAdminCancelOpen(false);
       setActionMessage({ ok: true, text: 'Order updated successfully.' });
       await loadData();
     } catch (err) {
       setActionMessage({
         ok: false,
         text: err instanceof Error ? err.message : 'Failed to update order.',
+      });
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleAdminCancel = async () => {
+    if (!selectedOrder) return;
+    setActionBusy(true);
+    setActionMessage(null);
+    try {
+      await cancelOrderByAdmin(selectedOrder.id, {
+        reason: adminCancelReason,
+        markRefunded: adminMarkRefunded,
+        currentPaymentStatus: selectedOrder.paymentStatus,
+      });
+      setAdminCancelOpen(false);
+      setAdminMarkRefunded(false);
+      setActionMessage({
+        ok: true,
+        text:
+          adminMarkRefunded && selectedOrder.paymentStatus === 'paid'
+            ? 'Order cancelled and payment marked as Refunded.'
+            : 'Order cancelled and recorded in the activity log.',
+      });
+      await loadData();
+    } catch (err) {
+      setActionMessage({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Unable to cancel order.',
       });
     } finally {
       setActionBusy(false);
@@ -309,9 +354,9 @@ export function OrdersView({
     return (
       <main className="max-w-lg mx-auto px-6 py-24 text-center space-y-5">
         <BrandImage
-          src="/assets/brand/logo_round.png"
-          alt="Ranga Alta crest"
-          className="w-20 h-20 rounded-full mx-auto border border-[#E6DDD0]"
+          src="/assets/aistudio/Ranga_Alta_Bengali_Bridal_Logo_dfa00654.png"
+          alt="Ranga Alta"
+          className="h-20 w-auto object-contain mx-auto"
           fallbackTitle="Ranga Alta"
         />
         <div className="space-y-2">
@@ -944,13 +989,106 @@ export function OrdersView({
                     />
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={actionBusy}
-                    className="px-5 py-2.5 text-xs font-medium bg-[#8F1D21] text-white hover:bg-[#6E1216] disabled:opacity-60 rounded-sm cursor-pointer"
-                  >
-                    {actionBusy ? 'Saving…' : 'Save Order Update'}
-                  </button>
+                  {adminStatus === 'cancelled' && (
+                    <div>
+                      <label className="block text-[11px] text-[#66594F] mb-1">
+                        Cancellation Reason (shown to customer)
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={FIELD_LIMITS.cancelReason}
+                        value={adminCancelReason}
+                        onChange={(e) => setAdminCancelReason(e.target.value)}
+                        placeholder="e.g. Requested on WhatsApp / Out of stock"
+                        className="w-full px-3 py-2 text-base sm:text-xs border border-[#E6DDD0] bg-[#FAF7F2] rounded-sm focus:border-[#8F1D21]"
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="submit"
+                      disabled={actionBusy}
+                      className="px-5 py-2.5 text-xs font-medium bg-[#8F1D21] text-white hover:bg-[#6E1216] disabled:opacity-60 rounded-sm cursor-pointer"
+                    >
+                      {actionBusy ? 'Saving…' : 'Save Order Update'}
+                    </button>
+
+                    {selectedOrder.status !== 'cancelled' && !adminCancelOpen && (
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() => {
+                          setAdminCancelReason('');
+                          setAdminMarkRefunded(false);
+                          setAdminCancelOpen(true);
+                        }}
+                        className="px-4 py-2.5 text-xs font-medium border border-[#8F1D21] text-[#8F1D21] hover:bg-[#8F1D21] hover:text-white disabled:opacity-60 rounded-sm transition-colors cursor-pointer"
+                      >
+                        Cancel Order
+                      </button>
+                    )}
+                  </div>
+
+                  {selectedOrder.status !== 'cancelled' && adminCancelOpen && (
+                    <div className="p-4 bg-[#FAF7F2] border border-[#E6DDD0] space-y-3">
+                      <p className="text-xs font-semibold text-[#1F1916]">
+                        Cancel Order {selectedOrder.orderNumber}?
+                      </p>
+                      <p className="text-[11px] text-[#66594F] leading-relaxed">
+                        The customer will see this cancellation and reason on their order receipt,
+                        and the order value will be removed from active studio totals.
+                      </p>
+
+                      <div>
+                        <label className="block text-[11px] text-[#66594F] mb-1">
+                          Cancellation Reason (optional)
+                        </label>
+                        <input
+                          type="text"
+                          maxLength={FIELD_LIMITS.cancelReason}
+                          value={adminCancelReason}
+                          onChange={(e) => setAdminCancelReason(e.target.value)}
+                          placeholder="e.g. Requested on WhatsApp / Out of stock"
+                          className="w-full px-3 py-2 text-base sm:text-xs border border-[#E6DDD0] bg-white rounded-sm focus:border-[#8F1D21]"
+                        />
+                      </div>
+
+                      {selectedOrder.paymentStatus === 'paid' && (
+                        <label className="inline-flex items-center gap-2 text-xs text-[#1F1916] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={adminMarkRefunded}
+                            onChange={(e) => setAdminMarkRefunded(e.target.checked)}
+                            className="accent-[#8F1D21]"
+                          />
+                          <span>Mark payment as Refunded</span>
+                        </label>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-3 pt-1">
+                        <button
+                          type="button"
+                          disabled={actionBusy}
+                          onClick={() => void handleAdminCancel()}
+                          className="px-4 py-2 text-xs font-medium bg-[#8F1D21] text-white hover:bg-[#6E1216] disabled:opacity-60 rounded-sm cursor-pointer"
+                        >
+                          {actionBusy ? 'Cancelling…' : 'Confirm Cancellation'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={actionBusy}
+                          onClick={() => {
+                            setAdminCancelOpen(false);
+                            setAdminMarkRefunded(false);
+                          }}
+                          className="px-3 py-2 text-xs font-medium text-[#66594F] hover:text-[#1F1916] cursor-pointer"
+                        >
+                          Keep Order
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </form>
               )}
 

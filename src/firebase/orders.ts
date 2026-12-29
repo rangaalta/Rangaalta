@@ -284,6 +284,7 @@ export async function updateOrderAdmin(
     courierName?: string;
     trackingNumber?: string;
     adminNote?: string;
+    cancelReason?: string;
   },
   timelineNote?: string
 ): Promise<void> {
@@ -303,6 +304,9 @@ export async function updateOrderAdmin(
   if (updates.adminNote !== undefined) {
     patch.adminNote = clip(updates.adminNote, FIELD_LIMITS.adminNote);
   }
+  if (updates.cancelReason !== undefined) {
+    patch.cancelReason = clip(updates.cancelReason, FIELD_LIMITS.cancelReason);
+  }
 
   try {
     const batch = writeBatch(db);
@@ -318,6 +322,51 @@ export async function updateOrderAdmin(
         createdAt: serverTimestamp(),
       });
     }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `orders/${orderId}`);
+  }
+}
+
+export async function cancelOrderByAdmin(
+  orderId: string,
+  options: {
+    reason?: string;
+    markRefunded?: boolean;
+    currentPaymentStatus: PaymentStatus;
+  }
+): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Admin sign in required.');
+
+  const safeReason = clip(options.reason || 'Cancelled by studio', FIELD_LIMITS.cancelReason);
+  const nextPaymentStatus: PaymentStatus =
+    options.markRefunded && options.currentPaymentStatus === 'paid'
+      ? 'refunded'
+      : options.currentPaymentStatus;
+
+  const noteSuffix =
+    nextPaymentStatus === 'refunded' && options.currentPaymentStatus === 'paid'
+      ? ' (marked Refunded)'
+      : '';
+
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'orders', orderId), {
+      status: 'cancelled',
+      paymentStatus: nextPaymentStatus,
+      cancelReason: safeReason,
+      updatedAt: serverTimestamp(),
+    });
+    const eventRef = doc(collection(db, 'orders', orderId, 'timeline'));
+    batch.set(eventRef, {
+      orderId,
+      status: 'cancelled',
+      note: clip(`Studio cancelled order: ${safeReason}${noteSuffix}`, FIELD_LIMITS.timelineNote),
+      actorUid: user.uid,
+      actorRole: 'admin',
+      createdAt: serverTimestamp(),
+    });
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `orders/${orderId}`);

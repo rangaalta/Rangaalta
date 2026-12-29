@@ -17,21 +17,23 @@ export function Footer({ onNavigate }: FooterProps) {
     <footer className="border-t border-[#E6DDD0] bg-[#F4EFE6] text-[#1F1916] mt-24">
       <div className="max-w-6xl mx-auto px-6 py-14 grid grid-cols-1 md:grid-cols-12 gap-10">
         <div className="md:col-span-5 space-y-4">
-          <div className="flex items-center gap-4">
-            <BrandImage
-              src="/assets/brand/logo_round.png"
-              alt="Ranga Alta brand crest"
-              className="w-16 h-16 rounded-full object-cover border border-[#E6DDD0] shrink-0"
-              fallbackTitle="Ranga Alta"
-            />
-            <div>
-              <p className="font-display text-2xl font-semibold leading-tight">
-                {BRAND_INFO.name}
-              </p>
-              <p className="font-bengali text-sm text-[#8F1D21]">
-                {BRAND_INFO.bengaliName} · {BRAND_INFO.tagline}
-              </p>
-            </div>
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => onNavigate({ page: 'home' })}
+              aria-label="Ranga Alta home"
+              className="inline-flex items-center hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <BrandImage
+                src="/assets/aistudio/Ranga_Alta_Bengali_Bridal_Logo_dfa00654.png"
+                alt="Ranga Alta"
+                className="h-16 sm:h-20 w-auto object-contain"
+                fallbackTitle="Ranga Alta"
+              />
+            </button>
+            <p className="font-bengali text-sm text-[#8F1D21]">
+              {BRAND_INFO.bengaliName} · {BRAND_INFO.tagline}
+            </p>
           </div>
           <p className="text-sm text-[#66594F] leading-relaxed max-w-sm">
             Handcrafted Bengali wedding Gachkouto, sindur keepsakes, and bridal plates

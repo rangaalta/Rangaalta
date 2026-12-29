@@ -124,7 +124,7 @@ export async function startRazorpayCheckout(params: {
       currency: createData.currency || 'INR',
       name: 'Ranga Alta',
       description: 'Handcrafted Bengali Wedding Gachkouto',
-      image: `${window.location.origin}/assets/brand/logo_round.png`,
+      image: `${window.location.origin}/assets/aistudio/Ranga_Alta_Bengali_Bridal_Logo_dfa00654.png`,
       order_id: createData.razorpayOrderId,
       prefill: {
         name: params.customerName,

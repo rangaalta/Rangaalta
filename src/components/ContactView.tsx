@@ -99,21 +99,16 @@ export function ContactView({ onNavigate }: ContactViewProps) {
       {/* Contact Info + Form */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
         <div className="lg:col-span-5 space-y-8">
-          <div className="flex items-center gap-4">
+          <div className="space-y-2">
             <BrandImage
-              src="/assets/brand/logo_round.png"
-              alt="Ranga Alta crest"
-              className="w-16 h-16 rounded-full border border-[#E6DDD0] shrink-0"
+              src="/assets/aistudio/Ranga_Alta_Bengali_Bridal_Logo_dfa00654.png"
+              alt="Ranga Alta"
+              className="h-20 w-auto object-contain"
               fallbackTitle="Ranga Alta"
             />
-            <div>
-              <p className="font-display text-2xl font-semibold text-[#1F1916]">
-                {BRAND_INFO.name}
-              </p>
-              <p className="font-bengali text-sm text-[#8F1D21]">
-                {BRAND_INFO.bengaliName} · Managed by {BRAND_INFO.managerName}
-              </p>
-            </div>
+            <p className="font-bengali text-sm text-[#8F1D21]">
+              {BRAND_INFO.bengaliName} · Managed by {BRAND_INFO.managerName}
+            </p>
           </div>
 
           <div className="space-y-4 text-sm text-[#66594F]">
