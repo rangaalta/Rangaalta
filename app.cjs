@@ -352,6 +352,389 @@ try {
   );
 }
 
+// Private server-side analytics storage (strictly outside both git repo and public /uploads folder).
+const ENV_ANALYTICS_DIR = (process.env.ANALYTICS_DIR || '').trim();
+const ANALYTICS_DIR = ENV_ANALYTICS_DIR
+  ? path.resolve(ENV_ANALYTICS_DIR)
+  : IS_PERSISTENT_UPLOADS
+  ? path.resolve(path.dirname(UPLOADS_DIR), 'ranga-alta-analytics')
+  : path.resolve(__dirname, '.data');
+const ANALYTICS_FILE = path.resolve(ANALYTICS_DIR, 'analytics-daily.json');
+const ANALYTICS_RETENTION_DAYS = 365;
+const ANALYTICS_MAX_PAGES_PER_DAY = 25;
+const ANALYTICS_MAX_PRODUCTS_PER_DAY = 80;
+const ANALYTICS_FLUSH_MS = 2000;
+const ANALYTICS_RATE_WINDOW_MS = 60 * 1000;
+const ANALYTICS_RATE_MAX_EVENTS = 60;
+const ANALYTICS_EVENTS = new Set([
+  'page_view',
+  'product_view',
+  'add_to_bag',
+  'checkout_start',
+  'order_placed',
+]);
+const ANALYTICS_SOURCES = new Set([
+  'instagram',
+  'whatsapp',
+  'google',
+  'facebook',
+  'direct',
+  'other',
+]);
+const ANALYTICS_PAGES = new Set([
+  'home',
+  'shop',
+  'craft',
+  'contact',
+  'product',
+  'checkout',
+  'orders',
+  'delivery-policy',
+  'terms',
+]);
+const BOT_UA_PATTERN =
+  /bot|crawler|spider|slurp|lighthouse|pagespeed|headless|phantomjs|puppeteer|playwright|curl\/|wget\/|python-requests|go-http-client|facebookexternalhit|whatsapp|bingpreview|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|ahrefs|semrush|mj12bot|dotbot|uptime|monitor/i;
+const PRODUCT_SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,79}$/;
+const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function getIstDateKey(offsetDays = 0) {
+  const istMs = Date.now() + 5.5 * 60 * 60 * 1000 + offsetDays * 86400 * 1000;
+  const d = new Date(istMs);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function createEmptySources() {
+  return {
+    instagram: 0,
+    whatsapp: 0,
+    google: 0,
+    facebook: 0,
+    direct: 0,
+    other: 0,
+  };
+}
+
+function createEmptyDayBucket() {
+  return {
+    sessions: 0,
+    pageViews: 0,
+    productViews: 0,
+    addToBag: 0,
+    checkoutStarts: 0,
+    ordersPlaced: 0,
+    sources: createEmptySources(),
+    pages: Object.create(null),
+    products: Object.create(null),
+  };
+}
+
+function sanitizeCount(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.min(100000000, Math.round(n)) : 0;
+}
+
+function sanitizeDayBucket(raw) {
+  const bucket = createEmptyDayBucket();
+  if (!raw || typeof raw !== 'object') return bucket;
+  bucket.sessions = sanitizeCount(raw.sessions);
+  bucket.pageViews = sanitizeCount(raw.pageViews);
+  bucket.productViews = sanitizeCount(raw.productViews);
+  bucket.addToBag = sanitizeCount(raw.addToBag);
+  bucket.checkoutStarts = sanitizeCount(raw.checkoutStarts);
+  bucket.ordersPlaced = sanitizeCount(raw.ordersPlaced);
+
+  if (raw.sources && typeof raw.sources === 'object') {
+    for (const src of ANALYTICS_SOURCES) {
+      if (Object.prototype.hasOwnProperty.call(raw.sources, src)) {
+        bucket.sources[src] = sanitizeCount(raw.sources[src]);
+      }
+    }
+  }
+
+  if (raw.pages && typeof raw.pages === 'object') {
+    let pageCount = 0;
+    for (const pg of Object.keys(raw.pages)) {
+      if (!ANALYTICS_PAGES.has(pg) || pageCount >= ANALYTICS_MAX_PAGES_PER_DAY) continue;
+      bucket.pages[pg] = sanitizeCount(raw.pages[pg]);
+      pageCount += 1;
+    }
+  }
+
+  if (raw.products && typeof raw.products === 'object') {
+    let prodCount = 0;
+    for (const slug of Object.keys(raw.products)) {
+      if (!PRODUCT_SLUG_PATTERN.test(slug) || prodCount >= ANALYTICS_MAX_PRODUCTS_PER_DAY) {
+        continue;
+      }
+      const entry = raw.products[slug];
+      if (!entry || typeof entry !== 'object') continue;
+      bucket.products[slug] = {
+        views: sanitizeCount(entry.views),
+        addToBag: sanitizeCount(entry.addToBag),
+      };
+      prodCount += 1;
+    }
+  }
+  return bucket;
+}
+
+let analyticsDaysCache = null;
+let analyticsFlushTimer = null;
+const analyticsRateMap = new Map();
+
+function loadAnalyticsDays() {
+  if (analyticsDaysCache) return analyticsDaysCache;
+  const days = Object.create(null);
+  try {
+    if (ANALYTICS_FILE.startsWith(ANALYTICS_DIR + path.sep) && fs.existsSync(ANALYTICS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(ANALYTICS_FILE, 'utf8'));
+      const rawDays = parsed && typeof parsed === 'object' && parsed.days;
+      if (rawDays && typeof rawDays === 'object') {
+        for (const key of Object.keys(rawDays)) {
+          if (!DATE_KEY_PATTERN.test(key)) continue;
+          days[key] = sanitizeDayBucket(rawDays[key]);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn(
+      'Could not load analytics store, starting fresh:',
+      err instanceof Error ? err.message : err
+    );
+  }
+  analyticsDaysCache = days;
+  return analyticsDaysCache;
+}
+
+function pruneAnalyticsDays(days) {
+  const cutoff = getIstDateKey(-(ANALYTICS_RETENTION_DAYS - 1));
+  for (const key of Object.keys(days)) {
+    if (!DATE_KEY_PATTERN.test(key) || key < cutoff) {
+      delete days[key];
+    }
+  }
+}
+
+function flushAnalyticsSync() {
+  if (analyticsFlushTimer) {
+    clearTimeout(analyticsFlushTimer);
+    analyticsFlushTimer = null;
+  }
+  if (!analyticsDaysCache) return;
+  if (!ANALYTICS_FILE.startsWith(ANALYTICS_DIR + path.sep)) return;
+  try {
+    pruneAnalyticsDays(analyticsDaysCache);
+    if (!fs.existsSync(ANALYTICS_DIR)) {
+      fs.mkdirSync(ANALYTICS_DIR, { recursive: true });
+    }
+    const serialized = JSON.stringify({
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      days: analyticsDaysCache,
+    });
+    const tmpFile = path.resolve(
+      ANALYTICS_DIR,
+      `analytics-daily.${process.pid}.${Date.now()}.tmp`
+    );
+    if (!tmpFile.startsWith(ANALYTICS_DIR + path.sep)) return;
+    fs.writeFileSync(tmpFile, serialized, 'utf8');
+    fs.renameSync(tmpFile, ANALYTICS_FILE);
+  } catch (err) {
+    console.warn(
+      'Could not persist analytics store:',
+      err instanceof Error ? err.message : err
+    );
+  }
+}
+
+function scheduleAnalyticsFlush() {
+  if (analyticsFlushTimer) return;
+  analyticsFlushTimer = setTimeout(() => {
+    analyticsFlushTimer = null;
+    flushAnalyticsSync();
+  }, ANALYTICS_FLUSH_MS);
+  if (typeof analyticsFlushTimer.unref === 'function') {
+    analyticsFlushTimer.unref();
+  }
+}
+
+process.once('beforeExit', flushAnalyticsSync);
+
+function checkAnalyticsRateLimit(rawIp) {
+  const now = Date.now();
+  const key = String(rawIp || 'unknown').slice(0, 80);
+  if (analyticsRateMap.size > 2000) {
+    for (const [k, v] of analyticsRateMap.entries()) {
+      if (now >= v.resetAt) analyticsRateMap.delete(k);
+    }
+  }
+  const existing = analyticsRateMap.get(key);
+  if (!existing || now >= existing.resetAt) {
+    analyticsRateMap.set(key, { count: 1, resetAt: now + ANALYTICS_RATE_WINDOW_MS });
+    return true;
+  }
+  if (existing.count >= ANALYTICS_RATE_MAX_EVENTS) {
+    return false;
+  }
+  existing.count += 1;
+  return true;
+}
+
+function recordAnalyticsEvent(payload) {
+  if (!payload || typeof payload !== 'object') return false;
+  const eventType = typeof payload.event === 'string' ? payload.event.trim() : '';
+  if (!ANALYTICS_EVENTS.has(eventType)) return false;
+
+  const days = loadAnalyticsDays();
+  const todayKey = getIstDateKey(0);
+  let bucket = Object.prototype.hasOwnProperty.call(days, todayKey)
+    ? days[todayKey]
+    : null;
+  if (!bucket) {
+    bucket = createEmptyDayBucket();
+    days[todayKey] = bucket;
+  }
+
+  const rawSource = typeof payload.source === 'string' ? payload.source.trim().toLowerCase() : '';
+  const safeSource = ANALYTICS_SOURCES.has(rawSource) ? rawSource : 'direct';
+
+  if (payload.newSession === true) {
+    bucket.sessions += 1;
+    bucket.sources[safeSource] = (bucket.sources[safeSource] || 0) + 1;
+  }
+
+  if (eventType === 'page_view') {
+    bucket.pageViews += 1;
+    const rawPage = typeof payload.page === 'string' ? payload.page.trim().toLowerCase() : '';
+    if (ANALYTICS_PAGES.has(rawPage)) {
+      const hasPage = Object.prototype.hasOwnProperty.call(bucket.pages, rawPage);
+      if (hasPage || Object.keys(bucket.pages).length < ANALYTICS_MAX_PAGES_PER_DAY) {
+        bucket.pages[rawPage] = (hasPage ? bucket.pages[rawPage] : 0) + 1;
+      }
+    }
+  } else if (eventType === 'product_view') {
+    bucket.productViews += 1;
+    const rawSlug =
+      typeof payload.productSlug === 'string' ? payload.productSlug.trim().toLowerCase() : '';
+    if (PRODUCT_SLUG_PATTERN.test(rawSlug)) {
+      const hasSlug = Object.prototype.hasOwnProperty.call(bucket.products, rawSlug);
+      if (hasSlug || Object.keys(bucket.products).length < ANALYTICS_MAX_PRODUCTS_PER_DAY) {
+        if (!hasSlug) bucket.products[rawSlug] = { views: 0, addToBag: 0 };
+        bucket.products[rawSlug].views += 1;
+      }
+    }
+  } else if (eventType === 'add_to_bag') {
+    bucket.addToBag += 1;
+    const rawSlug =
+      typeof payload.productSlug === 'string' ? payload.productSlug.trim().toLowerCase() : '';
+    if (PRODUCT_SLUG_PATTERN.test(rawSlug)) {
+      const hasSlug = Object.prototype.hasOwnProperty.call(bucket.products, rawSlug);
+      if (hasSlug || Object.keys(bucket.products).length < ANALYTICS_MAX_PRODUCTS_PER_DAY) {
+        if (!hasSlug) bucket.products[rawSlug] = { views: 0, addToBag: 0 };
+        bucket.products[rawSlug].addToBag += 1;
+      }
+    }
+  } else if (eventType === 'checkout_start') {
+    bucket.checkoutStarts += 1;
+  } else if (eventType === 'order_placed') {
+    bucket.ordersPlaced += 1;
+  }
+
+  scheduleAnalyticsFlush();
+  return true;
+}
+
+function buildAnalyticsSummary(rangeDays) {
+  const safeDays = rangeDays === 7 || rangeDays === 90 ? rangeDays : 30;
+  const days = loadAnalyticsDays();
+  const totals = {
+    sessions: 0,
+    pageViews: 0,
+    productViews: 0,
+    addToBag: 0,
+    checkoutStarts: 0,
+    ordersPlaced: 0,
+  };
+  const sources = createEmptySources();
+  const pageTotals = Object.create(null);
+  const productTotals = Object.create(null);
+  const daily = [];
+
+  for (let i = safeDays - 1; i >= 0; i -= 1) {
+    const key = getIstDateKey(-i);
+    const bucket = Object.prototype.hasOwnProperty.call(days, key)
+      ? days[key]
+      : null;
+
+    const row = {
+      date: key,
+      sessions: bucket ? bucket.sessions : 0,
+      pageViews: bucket ? bucket.pageViews : 0,
+      productViews: bucket ? bucket.productViews : 0,
+      addToBag: bucket ? bucket.addToBag : 0,
+      checkoutStarts: bucket ? bucket.checkoutStarts : 0,
+      ordersPlaced: bucket ? bucket.ordersPlaced : 0,
+    };
+    daily.push(row);
+
+    if (!bucket) continue;
+    totals.sessions += bucket.sessions;
+    totals.pageViews += bucket.pageViews;
+    totals.productViews += bucket.productViews;
+    totals.addToBag += bucket.addToBag;
+    totals.checkoutStarts += bucket.checkoutStarts;
+    totals.ordersPlaced += bucket.ordersPlaced;
+
+    for (const src of ANALYTICS_SOURCES) {
+      sources[src] += bucket.sources[src] || 0;
+    }
+
+    for (const pg of Object.keys(bucket.pages)) {
+      if (!ANALYTICS_PAGES.has(pg)) continue;
+      pageTotals[pg] = (pageTotals[pg] || 0) + (bucket.pages[pg] || 0);
+    }
+
+    for (const slug of Object.keys(bucket.products)) {
+      if (!PRODUCT_SLUG_PATTERN.test(slug)) continue;
+      const entry = bucket.products[slug];
+      if (!entry) continue;
+      if (!Object.prototype.hasOwnProperty.call(productTotals, slug)) {
+        productTotals[slug] = { views: 0, addToBag: 0 };
+      }
+      productTotals[slug].views += entry.views || 0;
+      productTotals[slug].addToBag += entry.addToBag || 0;
+    }
+  }
+
+  const topPages = Object.keys(pageTotals)
+    .map((page) => ({ page, views: pageTotals[page] }))
+    .sort((a, b) => b.views - a.views)
+    .slice(0, 10);
+
+  const topProducts = Object.keys(productTotals)
+    .map((slug) => ({
+      slug,
+      views: productTotals[slug].views,
+      addToBag: productTotals[slug].addToBag,
+    }))
+    .sort((a, b) => b.views - a.views || b.addToBag - a.addToBag)
+    .slice(0, 15);
+
+  return {
+    rangeDays: safeDays,
+    startDate: daily.length > 0 ? daily[0].date : getIstDateKey(-(safeDays - 1)),
+    endDate: daily.length > 0 ? daily[daily.length - 1].date : getIstDateKey(0),
+    totals,
+    daily,
+    sources,
+    topPages,
+    topProducts,
+  };
+}
+
 // Canonical starter pricing table (fallback when a starter product is not yet imported to Firestore).
 const STARTER_PRICING = {
   'sindur-pearl-gachkouto': {
@@ -701,6 +1084,37 @@ function registerApiAndUploads(app) {
   );
 
   app.use(express.json({ limit: '64kb' }));
+
+  // Public privacy-first analytics ingestion (no PII stored, bots filtered, burst rate-limited).
+  app.post('/api/analytics/event', (req, res) => {
+    const ua = String(req.headers['user-agent'] || '');
+    if (BOT_UA_PATTERN.test(ua)) {
+      res.status(204).end();
+      return;
+    }
+    const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
+    if (!checkAnalyticsRateLimit(clientIp)) {
+      res.status(204).end();
+      return;
+    }
+    recordAnalyticsEvent(req.body);
+    res.status(204).end();
+  });
+
+  // Admin-only analytics summary endpoint (verified Firebase ID token + store admin check).
+  app.get('/api/admin/analytics', async (req, res) => {
+    const user = await verifyFirebaseBearerToken(req);
+    if (!user || !(await isAdminUser(user))) {
+      res
+        .status(403)
+        .json({ error: 'Only verified store admins can view storefront analytics.' });
+      return;
+    }
+    const rawDays = Number(req.query && req.query.days);
+    const rangeDays = rawDays === 7 || rawDays === 90 ? rawDays : 30;
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(buildAnalyticsSummary(rangeDays));
+  });
 
   // Admin-only diagnostic endpoint checking which referenced /uploads/ files exist on disk.
   app.post('/api/admin/uploads-status', async (req, res) => {

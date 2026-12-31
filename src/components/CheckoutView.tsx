@@ -10,6 +10,7 @@ import {
   INDIAN_STATES,
 } from '../data/catalog';
 import { createOrder, fetchUserProfile } from '../firebase/orders';
+import { trackOrderPlaced } from '../services/analytics';
 import {
   fetchPaymentGatewayConfig,
   PaymentGatewayConfig,
@@ -193,6 +194,7 @@ export function CheckoutView({ onNavigate }: CheckoutViewProps) {
         gatewayPaymentId,
       });
 
+      trackOrderPlaced();
       clearCart();
       setConfirmedOrder(order);
       window.scrollTo({ top: 0, behavior: 'smooth' });

@@ -400,13 +400,22 @@ export function OrdersView({
 
         <div className="flex flex-wrap items-center gap-3">
           {isAdmin && (
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'admin-products' })}
-              className="px-4 py-2 text-xs font-medium bg-[#8F1D21] text-white hover:bg-[#6E1216] rounded-sm cursor-pointer whitespace-nowrap shrink-0"
-            >
-              Manage Products
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => onNavigate({ page: 'admin-analytics' })}
+                className="px-4 py-2 text-xs font-medium border border-[#D8CCBC] bg-white text-[#8F1D21] hover:border-[#8F1D21] rounded-sm cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Analytics
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate({ page: 'admin-products' })}
+                className="px-4 py-2 text-xs font-medium bg-[#8F1D21] text-white hover:bg-[#6E1216] rounded-sm cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Manage Products
+              </button>
+            </>
           )}
           <button
             type="button"

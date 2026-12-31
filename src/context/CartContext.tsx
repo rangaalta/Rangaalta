@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import { BRAND_INFO } from '../data/catalog';
+import { trackAddToBag } from '../services/analytics';
 import { CartItem, Product, ProductVariant } from '../types';
 
 const STORAGE_KEY = 'ranga_alta_cart_v1';
@@ -154,6 +155,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           },
         ];
       });
+      trackAddToBag(product.slug);
     },
     []
   );

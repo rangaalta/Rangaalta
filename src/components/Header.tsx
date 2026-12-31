@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  BarChart3,
   ChevronDown,
   Images,
   LogOut,
@@ -213,6 +214,15 @@ export function Header({ route, onNavigate, onOpenSignIn }: HeaderProps) {
                       <button
                         type="button"
                         role="menuitem"
+                        onClick={() => go({ page: 'admin-analytics' })}
+                        className="w-full px-4 py-2.5 text-left text-xs font-medium text-[#8F1D21] hover:bg-[#FAF7F2] flex items-center gap-2.5 transition-colors cursor-pointer"
+                      >
+                        <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Analytics</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
                         onClick={() => go({ page: 'admin-products' })}
                         className="w-full px-4 py-2.5 text-left text-xs font-medium text-[#8F1D21] hover:bg-[#FAF7F2] flex items-center gap-2.5 transition-colors cursor-pointer"
                       >
@@ -377,6 +387,14 @@ export function Header({ route, onNavigate, onOpenSignIn }: HeaderProps) {
 
               {isAdmin && (
                 <>
+                  <button
+                    type="button"
+                    onClick={() => go({ page: 'admin-analytics' })}
+                    className="w-full text-left py-1.5 text-sm text-[#8F1D21] flex items-center gap-2 cursor-pointer"
+                  >
+                    <BarChart3 className="w-4 h-4" aria-hidden="true" />
+                    <span>Analytics</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => go({ page: 'admin-products' })}

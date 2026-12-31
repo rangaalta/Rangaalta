@@ -236,5 +236,6 @@ export type AppRoute =
   | { page: 'admin-reviews' }
   | { page: 'admin-slides' }
   | { page: 'admin-team' }
+  | { page: 'admin-analytics' }
   | { page: 'delivery-policy' }
   | { page: 'terms' };

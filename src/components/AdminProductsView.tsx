@@ -672,6 +672,14 @@ export function AdminProductsView({ onNavigate }: AdminProductsViewProps) {
             >
               Manage Team
             </button>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => onNavigate({ page: 'admin-analytics' })}
+              className="hover:text-[#8F1D21] cursor-pointer"
+            >
+              Analytics
+            </button>
           </div>
           <h1 className="font-display text-4xl font-semibold text-[#1F1916]">
             {mode === 'edit'

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AdminAnalyticsView } from './components/AdminAnalyticsView';
 import { AdminProductsView } from './components/AdminProductsView';
 import { AdminReviewsView } from './components/AdminReviewsView';
 import { AdminSlidesView } from './components/AdminSlidesView';
@@ -20,6 +21,12 @@ import { TermsConditionsView } from './components/TermsConditionsView';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { CatalogProvider, useCatalog } from './context/CatalogContext';
+import {
+  setAnalyticsSuppressed,
+  trackCheckoutStart,
+  trackPageView,
+  trackProductView,
+} from './services/analytics';
 import { AppRoute, ProductCategory } from './types';
 
 const VALID_CATEGORIES = new Set<ProductCategory>(['all', 'sindur', 'halud', 'sets', 'custom']);
@@ -32,6 +39,7 @@ function parseHash(): AppRoute {
   if (parts[0] === 'admin' && parts[1] === 'reviews') return { page: 'admin-reviews' };
   if (parts[0] === 'admin' && parts[1] === 'slides') return { page: 'admin-slides' };
   if (parts[0] === 'admin' && parts[1] === 'team') return { page: 'admin-team' };
+  if (parts[0] === 'admin' && parts[1] === 'analytics') return { page: 'admin-analytics' };
   if (parts[0] === 'shop') {
     const maybeCat = parts[1] as ProductCategory | undefined;
     return {
@@ -62,6 +70,7 @@ function toHash(route: AppRoute): string {
   if (route.page === 'admin-reviews') return '#/admin/reviews';
   if (route.page === 'admin-slides') return '#/admin/slides';
   if (route.page === 'admin-team') return '#/admin/team';
+  if (route.page === 'admin-analytics') return '#/admin/analytics';
   if (route.page === 'shop') {
     return route.category && route.category !== 'all'
       ? `#/shop/${route.category}`
@@ -82,8 +91,12 @@ function toHash(route: AppRoute): string {
 function AppShell() {
   const [route, setRoute] = useState<AppRoute>(() => parseHash());
   const [signInOpen, setSignInOpen] = useState(false);
-  const { clearAuthError } = useAuth();
+  const { clearAuthError, authReady, isAdmin } = useAuth();
   const { products, findBySlug } = useCatalog();
+
+  useEffect(() => {
+    setAnalyticsSuppressed(isAdmin);
+  }, [isAdmin]);
 
   const handleOpenSignIn = useCallback(() => {
     clearAuthError();
@@ -100,6 +113,16 @@ function AppShell() {
     route.page === 'product'
       ? findBySlug(route.slug) ?? products[0] ?? null
       : null;
+
+  useEffect(() => {
+    if (!authReady || isAdmin) return;
+    trackPageView(route.page);
+    if (route.page === 'product' && activeProduct) {
+      trackProductView(activeProduct.slug);
+    } else if (route.page === 'checkout') {
+      trackCheckoutStart();
+    }
+  }, [authReady, isAdmin, route.page, activeProduct?.slug]);
 
   useEffect(() => {
     let title = 'Ranga Alta – Handcrafted Bengali Wedding Gachkouto';
@@ -136,6 +159,8 @@ function AppShell() {
       title = 'Manage Slides – Ranga Alta';
     } else if (route.page === 'admin-team') {
       title = 'Manage Team – Ranga Alta';
+    } else if (route.page === 'admin-analytics') {
+      title = 'Website Analytics – Ranga Alta';
     } else if (route.page === 'product' && activeProduct) {
       title = `${activeProduct.name} – Ranga Alta`;
       description = activeProduct.tagline.slice(0, 158);
@@ -247,6 +272,7 @@ function AppShell() {
         {route.page === 'admin-reviews' && <AdminReviewsView onNavigate={navigate} />}
         {route.page === 'admin-slides' && <AdminSlidesView onNavigate={navigate} />}
         {route.page === 'admin-team' && <AdminTeamView onNavigate={navigate} />}
+        {route.page === 'admin-analytics' && <AdminAnalyticsView onNavigate={navigate} />}
       </div>
 
       <Footer onNavigate={navigate} />
